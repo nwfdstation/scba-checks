@@ -9,7 +9,7 @@ function viewNew(){
     <div class="field"><label for="member-name">Your name</label><input id="member-name" type="text" autocomplete="name" placeholder="Who checked it" value="${esc(state.memberName)}">${err("memberName")}</div>
     <div class="field"><label for="check-date">Date</label><input id="check-date" type="date" value="${esc(state.checkDate)}">${err("checkDate")}</div>
   </div>
-  <fieldset style="border:0;padding:0;margin:1rem 0"><legend class="lab">What was checked</legend>
+  <fieldset style="border:0;padding:0;margin:1rem 0"><legend class="lab">What are you checking?</legend>
     <div class="seg">
       <button type="button" aria-pressed="${state.equipmentType==="scba"}" data-type="scba">SCBA pack</button>
       <button type="button" aria-pressed="${state.equipmentType==="cylinder"}" data-type="cylinder">Cylinders</button>
