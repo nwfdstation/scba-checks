@@ -200,6 +200,26 @@ module.exports = async (req, res) => {
       return res.status(200).json({ cylinder: state.cylinders[key] });
     }
 
+    if (action === "clearcylinderfields") {
+      // One-off cleanup: clear only the pressure and hydro date left on a
+      // cylinder by a deleted test check. Serial number and cylinder number
+      // are preserved, never cleared. The upsertcylinder action deliberately
+      // cannot clear these fields (a blank edit preserves them), so this
+      // explicit action is the only way to reset them to "not recorded".
+      if (!String(body.cylinderNumber || "").trim()) return bad(res, 400, "Enter the cylinder number.");
+      const key = String(body.cylinderNumber).trim();
+      const existing = state.cylinders[key];
+      if (!existing) return bad(res, 404, "Cylinder not found.");
+      state.cylinders[key] = {
+        cylinderNumber: key,
+        pressurePsi: null,
+        hydroDate: null,
+        serialNumber: existing.serialNumber || null,
+      };
+      await saveState(state);
+      return res.status(200).json({ cylinder: state.cylinders[key] });
+    }
+
     if (action === "deletecylinder") {
       delete state.cylinders[String(body.cylinderNumber)];
       await saveState(state);
