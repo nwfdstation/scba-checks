@@ -160,6 +160,28 @@ module.exports = async (req, res) => {
       return res.status(200).json({ pack: state.packDetails[String(n)] });
     }
 
+    if (action === "importcylinders") {
+      // One-shot bulk load (e.g. the PDF bottle inventory): a single
+      // saveState, so sequential upserts cannot clobber each other via
+      // the Blob store's eventually-consistent reads. Replaces the
+      // whole cylinders map; checks and packDetails are untouched.
+      if (!Array.isArray(body.cylinders)) return bad(res, 400, "cylinders must be a list.");
+      const next = {};
+      for (const c of body.cylinders) {
+        const key = String(c.cylinderNumber || "").trim();
+        if (!key) continue;
+        next[key] = {
+          cylinderNumber: key,
+          pressurePsi: c.pressurePsi === undefined ? null : c.pressurePsi,
+          hydroDate: c.hydroDate || null,
+          serialNumber: String(c.serialNumber || "").trim() || null,
+        };
+      }
+      state.cylinders = next;
+      await saveState(state);
+      return res.status(200).json({ cylinders: Object.values(state.cylinders) });
+    }
+
     if (action === "upsertcylinder") {
       if (!String(body.cylinderNumber || "").trim()) return bad(res, 400, "Enter the cylinder number.");
       const key = String(body.cylinderNumber).trim();
