@@ -89,17 +89,17 @@ module.exports = async (req, res) => {
       if (!body.checkDate) return bad(res, 400, "Enter the date of the check.");
       if (body.equipmentType === "scba" && (body.packNumber === null || body.packNumber === undefined))
         return bad(res, 400, "Pick a pack number from 0 to 24.");
-      if (body.equipmentType !== "scba" && !String(body.equipmentId || "").trim())
+      if (body.equipmentType !== "scba" && body.equipmentType !== "cylinder" && !String(body.equipmentId || "").trim())
         return bad(res, 400, "Enter what equipment was checked.");
-      if (body.equipmentType === "scba" && !String(body.cylinderNumber || "").trim())
+      if ((body.equipmentType === "scba" || body.equipmentType === "cylinder") && !String(body.cylinderNumber || "").trim())
         return bad(res, 400, "Enter the cylinder number.");
       const pressure = body.cylinderPressurePsi;
-      if (body.equipmentType === "scba" && (pressure === null || pressure === undefined))
+      if ((body.equipmentType === "scba" || body.equipmentType === "cylinder") && (pressure === null || pressure === undefined))
         return bad(res, 400, "Enter the cylinder pressure in psi.");
       if (pressure !== null && pressure !== undefined && (!Number.isInteger(pressure) || pressure < 0 || pressure > 10000))
         return bad(res, 400, "Enter the pressure as a whole number of psi.");
       if (items.some((k) => !body[k])) return bad(res, 400, "Mark every checklist item OK, Issue, or N/A.");
-      if (!body.result) return bad(res, 400, "Mark the pack PASS or FAIL.");
+      if (!body.result) return bad(res, 400, "Mark PASS or FAIL.");
       const hasIssue = items.some((k) => body[k] === "issue");
       if ((body.result === "fail" || hasIssue) && !String(body.notes || "").trim())
         return bad(res, 400, "Describe the issue in the notes.");
@@ -113,7 +113,9 @@ module.exports = async (req, res) => {
         equipmentId:
           body.equipmentType === "scba"
             ? `Pack ${body.packNumber}`
-            : String(body.equipmentId).trim(),
+            : body.equipmentType === "cylinder"
+              ? `Cylinder ${String(body.cylinderNumber).trim()}`
+              : String(body.equipmentId).trim(),
         cylinderPressurePsi: pressure === undefined ? null : pressure,
         cylinderNumber: String(body.cylinderNumber || "").trim(),
         regulatorStatus: body.regulatorStatus,
@@ -126,7 +128,7 @@ module.exports = async (req, res) => {
         createdAt: Date.now(),
       };
       state.checks.push(check);
-      // Logging a pack check creates/updates that cylinder's pressure.
+      // Logging a check creates/updates that cylinder's pressure.
       if (check.cylinderNumber && check.cylinderPressurePsi !== null) {
         const key = check.cylinderNumber;
         const existing = state.cylinders[key] || {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SCBA Check — New Windsor Fire Department</title>
-<meta name="description" content="New Windsor Fire Department SCBA and equipment checks. Log a pack check, track packs 0–24 and cylinders.">
+<meta name="description" content="New Windsor Fire Department SCBA and equipment checks. Log a pack or cylinder check, track packs 0–24 and cylinders.">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#7c1a12">
 <meta name="mobile-web-app-capable" content="yes">
@@ -58,6 +58,11 @@ input:focus,textarea:focus{border-color:var(--accent)}
 .packgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem;margin-top:.5rem}
 .packgrid button{position:relative;border:2px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);padding:.6rem 0;font-size:1.5rem;font-weight:700}
 .packgrid button[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.cylgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-top:.5rem}
+.cylgrid button{position:relative;border:2px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);padding:.55rem .25rem;font-size:1.05rem;font-weight:700;line-height:1.25}
+.cylgrid button small{display:block;font-size:.65rem;font-weight:600;color:var(--dim);margin-top:.15rem}
+.cylgrid button[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.cylgrid button[aria-pressed=true] small{color:rgba(255,255,255,.85)}
 .dot{position:absolute;right:6px;top:6px;height:10px;width:10px;border-radius:50%}
 .dot.pass{background:var(--pass)}.dot.fail{background:var(--fail)}
 .item{padding:.75rem;border-bottom:1px solid var(--border)}
