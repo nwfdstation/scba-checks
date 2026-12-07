@@ -26,6 +26,7 @@ async function saveState(state) {
     access: "public",
     addRandomSuffix: false,
     contentType: "application/json",
+    cacheControlMaxAge: 0,
     token,
   });
 }

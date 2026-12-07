@@ -47,7 +47,10 @@ async function loadState() {
   urls.push(DEFAULT_BLOB_URL);
   for (const url of urls) {
     try {
-      const res = await fetch(url, { cache: "no-store" });
+      // Cache-bust: the Blob CDN can serve a stale copy for minutes
+      // after a put(), which made sequential writes clobber each other.
+      const bust = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now();
+      const res = await fetch(bust, { cache: "no-store" });
       if (!res.ok) continue;
       const data = await res.json();
       return normalize(data);
