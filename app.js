@@ -29,10 +29,10 @@ function viewNew(){
   </fieldset>
   <fieldset style="border:0;padding:0;margin:1rem 0"><legend class="lab">Cylinder</legend>
     <div class="grid2" style="margin-top:.5rem">
-      ${state.equipmentType==="cylinder"?``:`<div class="field"><label for="cylinder-number">Cylinder number</label><input id="cylinder-number" type="text" list="known-cylinders" placeholder="Number on the cylinder" value="${esc(state.cylinderNumber)}">
-      <datalist id="known-cylinders">${state.cylinders.map(c=>`<option value="${esc(c.cylinderNumber)}">`).join("")}</datalist>
+      ${state.equipmentType==="cylinder"?``:`<div class="field"><label for="cylinder-select">Cylinder number</label>${state.cylinders.length===0?`<p class="muted">No cylinders loaded yet. Add them in the Cylinders section first.</p>`
+      :`<select id="cylinder-select"><option value="">Choose a cylinder…</option>${[...state.cylinders].sort((a,b)=>(parseInt(String(a.cylinderNumber).replace(/\D/g,""),10)||0)-(parseInt(String(b.cylinderNumber).replace(/\D/g,""),10)||0)).map(c=>`<option value="${esc(c.cylinderNumber)}" ${state.cylinderNumber===c.cylinderNumber?"selected":""}>${esc(c.cylinderNumber)} — ${c.serialNumber?esc(c.serialNumber):"no serial"}</option>`).join("")}</select>`}
       ${err("cylinderNumber")}
-      ${known?`<p class="muted" style="margin:.25rem 0 0">Hydro date ${known.hydroDate?fmtDate(known.hydroDate):"not recorded — add it in the Cylinders section"}</p>`:""}</div>`}
+      ${known?`<p class="muted" style="margin:.25rem 0 0">Serial ${known.serialNumber?esc(known.serialNumber):"not recorded"} · Hydro date ${known.hydroDate?fmtDate(known.hydroDate):"not recorded — add it in the Cylinders section"}</p>`:""}</div>`}
       <div class="field"><label for="pressure">Cylinder pressure</label>
         <div style="display:flex;gap:.5rem;margin-top:.25rem"><input id="pressure" type="number" inputmode="numeric" placeholder="4500" value="${esc(state.pressure)}" style="font-size:1.8rem;font-weight:700;margin-top:0"><span style="display:flex;align-items:center;background:var(--surface-alt);border-radius:var(--radius);padding:0 1rem;font-weight:700;text-transform:uppercase;color:var(--dim)">psi</span></div>
       ${err("pressure")}</div>
@@ -151,7 +151,6 @@ function bind(){
     qa("[data-type]").forEach(b=>b.onclick=()=>{state.equipmentType=b.dataset.type;render()});
     qa("[data-pack]").forEach(b=>b.onclick=()=>{state.packNumber=Number(b.dataset.pack);render()});
     const csel=q("#cylinder-select"); if(csel) csel.onchange=e=>{state.cylinderNumber=e.target.value;const k=state.cylinders.find(c=>c.cylinderNumber.toLowerCase()===e.target.value.toLowerCase());state.hydroInput=k&&k.hydroDate?k.hydroDate:"";render()};
-    const cn=q("#cylinder-number"); if(cn) cn.oninput=e=>state.cylinderNumber=e.target.value;
     q("#pressure").oninput=e=>state.pressure=e.target.value;
     const hd=q("#hydro-date"); if(hd) hd.onchange=e=>state.hydroInput=e.target.value;
     qa("[data-all-ok]").forEach(b=>b.onclick=()=>{checklistItems().forEach(i=>state.items[i.key]="ok");render()});
@@ -224,7 +223,7 @@ async function submitCheck(e){
   if(!state.memberName.trim())next.memberName="Enter your name.";
   if(!state.checkDate)next.checkDate="Enter the date of the check.";
   if(state.equipmentType==="scba"&&state.packNumber===null)next.packNumber="Pick a pack number from 0 to 24.";
-  if((state.equipmentType==="scba"||state.equipmentType==="cylinder")&&!state.cylinderNumber.trim())next.cylinderNumber=state.equipmentType==="cylinder"?"Choose a cylinder from the dropdown.":"Enter the cylinder number.";
+  if((state.equipmentType==="scba"||state.equipmentType==="cylinder")&&!state.cylinderNumber.trim())next.cylinderNumber="Choose a cylinder from the dropdown.";
   const pressure=state.pressure.trim()===""?null:Number(state.pressure);
   if((state.equipmentType==="scba"||state.equipmentType==="cylinder")&&pressure===null)next.pressure="Enter the cylinder pressure in psi.";
   if(pressure!==null&&(!Number.isInteger(pressure)||pressure<0||pressure>10000))next.pressure="Enter the pressure as a whole number of psi.";
