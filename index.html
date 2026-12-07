@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SCBA Check — New Windsor Fire Department</title>
+<meta name="description" content="New Windsor Fire Department SCBA and equipment checks. Log a pack check, track packs 0–24 and cylinders.">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#7c1a12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SCBA Check">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
+<style>
+:root{color-scheme:light dark;--bg:#f5f2ee;--surface:#fffdf9;--surface-alt:#ece6db;--text:#1c1917;--dim:#6f6558;--border:#ddd3c2;--accent:#b91c1c;--accent-ink:#fff;--brand:#7c1a12;--brand-gold:#e3b959;--pass:#15803d;--pass-bg:#dcf2e2;--fail:#b91c1c;--fail-bg:#fbe3e0;--warn:#b45309;--warn-bg:#fdeecd;--radius:10px}
+@media (prefers-color-scheme:dark){:root{--bg:#16130f;--surface:#221e18;--surface-alt:#2e2820;--text:#f3ede2;--dim:#b3a893;--border:#453b2d;--accent:#e5483d;--pass:#4ade80;--pass-bg:#173324;--fail:#f87171;--fail-bg:#3d1d1a;--warn:#fbbf24;--warn-bg:#3a2d10}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+button,[role=button],input:not([type=checkbox],[type=radio]){min-height:2.5rem}
+button{font-family:inherit;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--text)}
+.cond{font-family:"Avenir Next Condensed","Arial Narrow","Liberation Sans Narrow",system-ui,sans-serif;letter-spacing:.04em}
+.brand{background:var(--brand);padding-top:env(safe-area-inset-top,0px)}
+.brand-in{max-width:48rem;margin:0 auto;display:flex;align-items:center;gap:.75rem;padding:1rem 1rem .9rem}
+.brand-in img{height:4.5rem;width:auto;flex:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+.brand-t{flex:1;min-width:0;text-align:center}
+.brand-t h1{margin:0;text-transform:uppercase}
+.brand-t h1 .l1{display:block;font-size:clamp(1.7rem,7.5vw,3rem);font-weight:800;line-height:.95;letter-spacing:.06em;color:#fff}
+.brand-t h1 .l2{display:block;margin-top:.25rem;padding-left:.26em;font-size:clamp(.9rem,4.2vw,1.5rem);font-weight:700;line-height:1.1;letter-spacing:.26em;color:var(--brand-gold)}
+.brand-t p{margin:.5rem 0 0;font-family:Georgia,serif;font-style:italic;font-size:.95rem;color:rgba(255,255,255,.85)}
+.goldrule{height:4px;background:var(--brand-gold)}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;border-bottom:1px solid var(--border);background:var(--bg)}
+.tabs-in{max-width:48rem;margin:0 auto;padding:.75rem 1rem}
+.tabgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--surface-alt);border-radius:var(--radius);padding:4px}
+.tabgrid button{border:0;border-radius:8px;padding:.5rem .25rem;font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;background:transparent;color:var(--dim)}
+.tabgrid button[aria-selected=true]{background:var(--accent);color:var(--accent-ink)}
+main{max-width:48rem;margin:0 auto;padding:1rem 1rem 4rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem}
+.field{margin-bottom:1rem}
+label,.lab{display:block;font-size:.85rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
+input[type=text],input[type=date],input[type=number],input[type=search],textarea{width:100%;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:.6rem .75rem;margin-top:.25rem;outline:none}
+input:focus,textarea:focus{border-color:var(--accent)}
+.err{margin-top:.25rem;font-size:.85rem;font-weight:500;color:var(--fail)}
+.muted{color:var(--dim);font-size:.9rem}
+.btn{display:inline-block;border:0;border-radius:var(--radius);background:var(--accent);color:var(--accent-ink);font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:.7rem 1.25rem;font-size:1.05rem}
+.btn:disabled{opacity:.6}
+.btn-ghost{background:var(--surface-alt);color:var(--text);text-transform:none;font-size:.95rem}
+.btn-danger{background:transparent;color:var(--fail);text-transform:none;font-size:.95rem}
+.btn-block{width:100%;padding:1rem;font-size:1.4rem}
+.grid2{display:grid;gap:1rem}
+@media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.5rem}
+.seg button{border:2px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--dim);padding:.6rem;font-size:1.1rem;font-weight:700;text-transform:uppercase}
+.seg button[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.packgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem;margin-top:.5rem}
+.packgrid button{position:relative;border:2px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);padding:.6rem 0;font-size:1.5rem;font-weight:700}
+.packgrid button[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.dot{position:absolute;right:6px;top:6px;height:10px;width:10px;border-radius:50%}
+.dot.pass{background:var(--pass)}.dot.fail{background:var(--fail)}
+.item{padding:.75rem;border-bottom:1px solid var(--border)}
+.item:last-child{border-bottom:0}
+.item p{margin:0}.item .hint{font-size:.85rem;color:var(--dim)}
+.item .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-top:.5rem}
+.item .opts button{border:2px solid var(--border);border-radius:8px;background:var(--bg);color:var(--dim);padding:.5rem;font-weight:700;text-transform:uppercase}
+.item .opts button[aria-pressed=true].ok{background:var(--pass);border-color:var(--pass);color:#fff}
+.item .opts button[aria-pressed=true].issue{background:var(--warn);border-color:var(--warn);color:#fff}
+.item .opts button[aria-pressed=true].na{background:var(--dim);border-color:var(--dim);color:#fff}
+.bigres{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-top:.5rem}
+.bigres button{border:4px solid;border-radius:var(--radius);padding:1rem;font-size:2.2rem;font-weight:700;text-transform:uppercase;background:transparent}
+.bigres button.pass{border-color:var(--pass);color:var(--pass);background:var(--pass-bg)}
+.bigres button.fail{border-color:var(--fail);color:var(--fail);background:var(--fail-bg)}
+.bigres button[aria-pressed=true].pass{background:var(--pass);color:#fff}
+.bigres button[aria-pressed=true].fail{background:var(--fail);color:#fff}
+.banner{margin-bottom:1rem;display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;background:var(--pass-bg);border-radius:var(--radius);padding:.75rem 1rem}
+.banner p{margin:0;font-weight:600;color:var(--pass)}
+.alert{margin-bottom:1rem;background:var(--fail-bg);border-radius:var(--radius);padding:.75rem 1rem;color:var(--fail);font-weight:600}
+.packboard{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:1rem}
+@media(min-width:640px){.packboard{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){.packboard{grid-template-columns:repeat(5,1fr)}}
+.packtile{text-align:left;border:2px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);padding:.75rem}
+.packtile[aria-pressed=true]{border-color:var(--accent)}
+.packtile .n{font-size:1.8rem;font-weight:700;line-height:1}
+.packtile .d{font-size:.75rem;color:var(--dim);line-height:1.5;margin-top:.5rem;display:block}
+.pill{font-size:.8rem;font-weight:700;text-transform:uppercase;border-radius:4px;padding:.1rem .4rem}
+.pill.pass{background:var(--pass-bg);color:var(--pass)}.pill.fail{background:var(--fail-bg);color:var(--fail)}
+.logitem{list-style:none;margin:0 0 .75rem;padding:0}
+.logitem li,.cylitem{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:.75rem 1rem;margin-bottom:.75rem}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;text-align:center}
+.stats div{background:var(--surface);border-radius:var(--radius);padding:.75rem .25rem}
+.stats .num{font-size:1.9rem;font-weight:700;line-height:1}
+.stats .cap{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);margin-top:.25rem}
+.rowbtns{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+</style>
+</head>
+<body>
+<div class="brand">
+  <div class="brand-in">
+    <img src="/patch.png" alt="New Windsor Fire Department patch">
+    <div class="brand-t">
+      <h1 class="cond"><span class="l1">New Windsor</span><span class="l2">Fire Department</span></h1>
+      <p>New Windsor's Bravest</p>
+    </div>
+    <div aria-hidden="true" style="width:4.5rem;flex:none"></div>
+  </div>
+  <div class="goldrule"></div>
+</div>
+<header class="tabs"><div class="tabs-in">
+  <div class="tabgrid" role="tablist" aria-label="SCBA checks sections" id="tabgrid"></div>
+</div></header>
+<main id="main"><p class="muted" style="text-align:center;padding:2rem 0">Loading checks…</p></main>
+<script>
+"use strict";
+const ITEMS=[
+ {key:"regulatorStatus",label:"Regulator & air flow",hint:"Breathes freely, bypass works"},
+ {key:"passDeviceStatus",label:"PASS device / alarm",hint:"Arms, pre-alarm and alarm sound"},
+ {key:"strapsStatus",label:"Straps & harness",hint:"Webbing, buckles, backframe"},
+ {key:"cylinderValveStatus",label:"Cylinder & valve",hint:"Secure, valve opens, no leaks"},
+ {key:"gaugesStatus",label:"Gauges / HUD",hint:"Readings agree, low-air warning"},
+];
+const PACK_NUMBERS=Array.from({length:25},(_,i)=>i);
+const state={tab:"new",checks:[],packs:{},cylinders:[],loading:true,error:null,
+ memberName:"",checkDate:todayLocal(),equipmentType:"scba",packNumber:null,equipmentId:"",
+ pressure:"",cylinderNumber:"",items:{},result:null,notes:"",errors:{},saveError:null,savedBanner:null,
+ selectedPack:null,serialInput:"",flowInput:"",packSaveMsg:null,packSaveError:null,
+ cylNumberInput:"",cylPressureInput:"",cylHydroInput:"",editingCylinder:null,cylSearch:"",cylSaveMsg:null,cylSaveError:null,confirmDeleteCylinder:null,
+ search:"",filter:"all",confirmDeleteId:null,expandedId:null,deleteError:null,exportMsg:null};
+ITEMS.forEach(i=>state.items[i.key]=null);
+function todayLocal(){const n=new Date();return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")}
+function fmtDate(v){if(!v)return v;if(v===todayLocal())return"Today";const d=new Date(v+"T00:00:00");if(isNaN(d))return v;return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"})}
+function esc(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function statusLabel(s){return s==="ok"?"OK":s==="issue"?"Issue":"N/A"}
+async function api(action,body){
+  const url="/api/data"+(action&&action.startsWith("list")?"?action="+action:"");
+  const res=await fetch(url,{method:body? "POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error||("Request failed ("+res.status+")"));
+  return data;
+}
+async function load(){
+  state.loading=true; state.error=null; render();
+  try{
+    const d=await api("list");
+    state.checks=d.checks||[];
+    state.packs={}; (d.packs||[]).forEach(p=>state.packs[p.packNumber]=p);
+    state.cylinders=d.cylinders||[];
+  }catch(e){ state.error=e.message; }
+  state.loading=false; render();
+}
+function latestByPack(){const m=new Map();for(const c of state.checks){if(c.packNumber!==null&&c.packNumber!==undefined&&!m.has(c.packNumber))m.set(c.packNumber,c)}return m}
+function render(){
+  const tabs=[["new","New check"],["packs","Packs 0–24"],["cylinders","Cylinders"],["log",state.checks.length?`Log (${state.checks.length})`:"Log"]];
+  document.getElementById("tabgrid").innerHTML=tabs.map(([k,l])=>`<button role="tab" aria-selected="${state.tab===k}" data-tab="${k}" class="cond">${esc(l)}</button>`).join("");
+  document.querySelectorAll("#tabgrid button").forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;state.savedBanner=null;render()});
+  const main=document.getElementById("main");
+  if(state.loading){main.innerHTML='<p class="muted" style="text-align:center;padding:2rem 0">Loading checks…</p>';return}
+  if(state.error){main.innerHTML=`<div class="alert">Couldn't load the check log.<br>${esc(state.error)}</div><button class="btn" onclick="window.__reload()">Try again</button>`;window.__reload=load;return}
+  if(state.tab==="new") main.innerHTML=viewNew();
+  else if(state.tab==="packs") main.innerHTML=viewPacks();
+  else if(state.tab==="cylinders") main.innerHTML=viewCylinders();
+  else main.innerHTML=viewLog();
+  bind();
+}
+</script>
+<script src="/app.js"></script>
+</body>
+</html>
