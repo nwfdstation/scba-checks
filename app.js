@@ -36,12 +36,13 @@ function viewNew(){
       <div class="field"><label for="pressure">Cylinder pressure</label>
         <div style="display:flex;gap:.5rem;margin-top:.25rem"><input id="pressure" type="number" inputmode="numeric" placeholder="4500" value="${esc(state.pressure)}" style="font-size:1.8rem;font-weight:700;margin-top:0"><span style="display:flex;align-items:center;background:var(--surface-alt);border-radius:var(--radius);padding:0 1rem;font-weight:700;text-transform:uppercase;color:var(--dim)">psi</span></div>
       ${err("pressure")}</div>
+      ${state.equipmentType==="cylinder"?`<div class="field"><label for="hydro-date">Hydro date</label><input id="hydro-date" type="date" value="${esc(state.hydroInput)}"><p class="muted" style="margin:.25rem 0 0">Saved to this cylinder when the check is logged.</p></div>`:""}
     </div>
   </fieldset>
   <fieldset style="border:0;padding:0;margin:1rem 0">
     <div style="display:flex;justify-content:space-between;align-items:center"><legend class="lab" style="float:left">Checklist</legend><button type="button" class="btn btn-ghost" data-all-ok>Mark all OK</button></div>
     <div style="clear:both;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)">
-    ${ITEMS.map(it=>`<div class="item"><p style="font-weight:600">${it.label}</p><p class="hint">${it.hint}</p><div class="opts">${["ok","issue","na"].map(s=>`<button type="button" class="${s}" aria-label="${it.label}: ${statusLabel(s)}" aria-pressed="${state.items[it.key]===s}" data-item="${it.key}" data-status="${s}">${statusLabel(s)}</button>`).join("")}</div></div>`).join("")}
+    ${checklistItems().map(it=>`<div class="item"><p style="font-weight:600">${it.label}</p><p class="hint">${it.hint}</p><div class="opts">${["ok","issue","na"].map(s=>`<button type="button" class="${s}" aria-label="${it.label}: ${statusLabel(s)}" aria-pressed="${state.items[it.key]===s}" data-item="${it.key}" data-status="${s}">${statusLabel(s)}</button>`).join("")}</div></div>`).join("")}
     </div>${err("items")}
   </fieldset>
   <fieldset style="border:0;padding:0;margin:1rem 0"><legend class="lab">Overall result</legend>
@@ -50,7 +51,7 @@ function viewNew(){
       <button type="button" class="fail cond" aria-pressed="${state.result==="fail"}" data-result="fail">Fail</button>
     </div>${err("result")}
   </fieldset>
-  <div class="field"><label for="notes">Notes${(state.result==="fail"||ITEMS.some(i=>state.items[i.key]==="issue"))?" — describe the issue":" (optional)"}</label>
+  <div class="field"><label for="notes">Notes${(state.result==="fail"||checklistItems().some(i=>state.items[i.key]==="issue"))?" — describe the issue":" (optional)"}</label>
   <textarea id="notes" rows="3" placeholder="${state.result==="fail"?"What failed, and what was done about it?":"Anything the next member should know"}">${esc(state.notes)}</textarea>${err("notes")}</div>
   ${state.saveError?`<p role="alert" style="color:var(--fail);font-weight:500">${esc(state.saveError)}</p>`:""}
   <button type="submit" class="btn btn-block cond" id="submit-check">Log this check</button>
@@ -129,11 +130,11 @@ function viewLog(){
   ${state.deleteError?`<p role="alert" style="color:var(--fail);font-weight:500">${esc(state.deleteError)}</p>`:""}
   ${state.checks.length===0?`<div style="text-align:center;margin-top:2rem"><p class="cond" style="font-size:1.5rem;font-weight:700;text-transform:uppercase">No checks logged yet</p><p class="muted">The first pack check a member logs will show up here.</p><button type="button" class="btn cond" style="margin-top:1rem" data-goto-new>Log a check</button></div>`
    :visible.length===0?`<p class="muted" style="text-align:center;margin-top:2rem">Nothing in the log matches that search.</p>`
-   :`<ul style="list-style:none;padding:0;margin-top:1rem">${visible.map(c=>{const issues=ITEMS.filter(i=>c[i.key]==="issue");const exp=state.expandedId===c.id;return `<li class="logitem" style="border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:.75rem 1rem">
+   :`<ul style="list-style:none;padding:0;margin-top:1rem">${visible.map(c=>{const issues=itemsForCheck(c).filter(i=>c[i.key]==="issue");const exp=state.expandedId===c.id;return `<li class="logitem" style="border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:.75rem 1rem">
      <div style="display:flex;justify-content:space-between;gap:.75rem"><div><p class="cond" style="font-size:1.5rem;font-weight:700;margin:0">${esc(c.equipmentId)}</p><p class="muted" style="margin:0">${esc(c.memberName)} · ${fmtDate(c.checkDate)}${c.cylinderNumber?` · Cylinder ${esc(c.cylinderNumber)}`:""}${c.cylinderPressurePsi!==null&&c.cylinderPressurePsi!==undefined?` · ${Number(c.cylinderPressurePsi).toLocaleString()} psi`:""}</p></div><span class="pill ${c.result}">${c.result}</span></div>
      ${issues.length?`<p style="background:var(--warn-bg);border-radius:8px;padding:.5rem .75rem;font-size:.9rem;font-weight:500;color:var(--warn)">Issue: ${issues.map(i=>i.label).join(", ")}</p>`:""}
      ${c.notes?`<p style="font-size:.9rem">${esc(c.notes)}</p>`:""}
-     ${exp?`<ul style="display:grid;grid-template-columns:1fr 1fr;gap:.25rem 1rem;font-size:.9rem;padding:0;list-style:none">${ITEMS.map(it=>`<li style="display:flex;justify-content:space-between"><span class="muted">${it.label}</span><b style="color:${c[it.key]==="ok"?"var(--pass)":c[it.key]==="issue"?"var(--warn)":"var(--dim)"}">${statusLabel(c[it.key])}</b></li>`).join("")}</ul>`:""}
+     ${exp?`<ul style="display:grid;grid-template-columns:1fr 1fr;gap:.25rem 1rem;font-size:.9rem;padding:0;list-style:none">${itemsForCheck(c).map(it=>`<li style="display:flex;justify-content:space-between"><span class="muted">${it.label}</span><b style="color:${c[it.key]==="ok"?"var(--pass)":c[it.key]==="issue"?"var(--warn)":"var(--dim)"}">${statusLabel(c[it.key])}</b></li>`).join("")}</ul>`:""}
      <div class="rowbtns"><button type="button" class="btn btn-ghost" data-toggle-details="${c.id}">${exp?"Hide details":"Checklist details"}</button>
      ${state.confirmDeleteId===c.id?`<button type="button" class="btn" style="background:var(--fail)" data-confirm-del="${c.id}">Confirm delete</button><button type="button" class="btn btn-ghost" data-cancel-del>Keep it</button>`:`<button type="button" class="btn btn-danger" data-del="${c.id}">Delete</button>`}</div>
    </li>`}).join("")}</ul>`}
@@ -149,10 +150,11 @@ function bind(){
     q("#check-date").onchange=e=>state.checkDate=e.target.value;
     qa("[data-type]").forEach(b=>b.onclick=()=>{state.equipmentType=b.dataset.type;render()});
     qa("[data-pack]").forEach(b=>b.onclick=()=>{state.packNumber=Number(b.dataset.pack);render()});
-    qa("[data-cylinder]").forEach(b=>b.onclick=()=>{state.cylinderNumber=b.dataset.cylinder;render()});
+    qa("[data-cylinder]").forEach(b=>b.onclick=()=>{state.cylinderNumber=b.dataset.cylinder;const k=state.cylinders.find(c=>c.cylinderNumber.toLowerCase()===b.dataset.cylinder.toLowerCase());state.hydroInput=k&&k.hydroDate?k.hydroDate:"";render()});
     q("#cylinder-number").oninput=e=>state.cylinderNumber=e.target.value;
     q("#pressure").oninput=e=>state.pressure=e.target.value;
-    qa("[data-all-ok]").forEach(b=>b.onclick=()=>{ITEMS.forEach(i=>state.items[i.key]="ok");render()});
+    const hd=q("#hydro-date"); if(hd) hd.onchange=e=>state.hydroInput=e.target.value;
+    qa("[data-all-ok]").forEach(b=>b.onclick=()=>{checklistItems().forEach(i=>state.items[i.key]="ok");render()});
     qa("[data-item]").forEach(b=>b.onclick=()=>{state.items[b.dataset.item]=b.dataset.status;render()});
     qa("[data-result]").forEach(b=>b.onclick=()=>{state.result=b.dataset.result;render()});
     q("#notes").oninput=e=>state.notes=e.target.value;
@@ -226,20 +228,21 @@ async function submitCheck(e){
   const pressure=state.pressure.trim()===""?null:Number(state.pressure);
   if((state.equipmentType==="scba"||state.equipmentType==="cylinder")&&pressure===null)next.pressure="Enter the cylinder pressure in psi.";
   if(pressure!==null&&(!Number.isInteger(pressure)||pressure<0||pressure>10000))next.pressure="Enter the pressure as a whole number of psi.";
-  const unanswered=ITEMS.filter(i=>state.items[i.key]===null);
+  const unanswered=checklistItems().filter(i=>state.items[i.key]===null);
   if(unanswered.length)next.items="Mark every item OK, Issue, or N/A — still blank: "+unanswered.map(i=>i.label).join(", ")+".";
   if(state.result===null)next.result="Mark PASS or FAIL.";
-  const hasIssue=ITEMS.some(i=>state.items[i.key]==="issue");
+  const hasIssue=checklistItems().some(i=>state.items[i.key]==="issue");
   if((state.result==="fail"||hasIssue)&&!state.notes.trim())next.notes="Describe the issue in the notes.";
   state.errors=next;
   if(Object.keys(next).length){state.saveError="A few things still need attention above.";render();return}
   state.saveError=null;
   const btn=document.getElementById("submit-check"); if(btn){btn.disabled=true;btn.textContent="Logging…"}
   try{
-    await api(null,{action:"createcheck",memberName:state.memberName.trim(),checkDate:state.checkDate,equipmentType:state.equipmentType,packNumber:state.equipmentType==="scba"?state.packNumber:null,equipmentId:state.equipmentId.trim(),cylinderPressurePsi:pressure,cylinderNumber:state.cylinderNumber.trim(),regulatorStatus:state.items.regulatorStatus,passDeviceStatus:state.items.passDeviceStatus,strapsStatus:state.items.strapsStatus,cylinderValveStatus:state.items.cylinderValveStatus,gaugesStatus:state.items.gaugesStatus,result:state.result,notes:state.notes.trim()});
+    const isCyl=state.equipmentType==="cylinder";
+    await api(null,{action:"createcheck",memberName:state.memberName.trim(),checkDate:state.checkDate,equipmentType:state.equipmentType,packNumber:state.equipmentType==="scba"?state.packNumber:null,equipmentId:state.equipmentId.trim(),cylinderPressurePsi:pressure,cylinderNumber:state.cylinderNumber.trim(),hydroDate:isCyl?(state.hydroInput||null):null,regulatorStatus:isCyl?"na":state.items.regulatorStatus,passDeviceStatus:isCyl?"na":state.items.passDeviceStatus,strapsStatus:isCyl?"na":state.items.strapsStatus,cylinderValveStatus:state.items.cylinderValveStatus,gaugesStatus:isCyl?"na":state.items.gaugesStatus,scratchesStatus:isCyl?state.items.scratchesStatus:"na",result:state.result,notes:state.notes.trim()});
     const what=state.equipmentType==="scba"?`Pack ${state.packNumber}`:state.equipmentType==="cylinder"?`Cylinder ${state.cylinderNumber.trim()}`:state.equipmentId;
     state.savedBanner=`Logged — ${what} ${state.result==="pass"?"PASSED":"FAILED"} by ${state.memberName.trim()}.`;
-    state.errors={};state.packNumber=null;state.equipmentId="";state.pressure="";state.cylinderNumber="";ITEMS.forEach(i=>state.items[i.key]=null);state.result=null;state.notes="";
+    state.errors={};state.packNumber=null;state.equipmentId="";state.pressure="";state.cylinderNumber="";state.hydroInput="";ITEMS.forEach(i=>state.items[i.key]=null);CYLINDER_ITEMS.forEach(i=>state.items[i.key]=null);state.result=null;state.notes="";
     await load();
   }catch(err){state.saveError=err.message;render()}
 }

@@ -184,16 +184,19 @@ module.exports = async (req, res) => {
     }
 
     const checksRows = [
-      ["ID", "Member name", "Date", "Equipment", "Pack", "Cylinder number", "Pressure (psi)",
+      ["ID", "Member name", "Date", "Equipment", "Pack", "Cylinder number", "Pressure (psi)", "Hydro date",
        "Regulator & air flow", "PASS device", "Straps & harness", "Cylinder & valve", "Gauges / HUD",
+       "Deep scratches or markings",
        "Pass/Fail", "Notes"],
       ...checks.map((c) => [
         c.id, c.memberName, fmtDate(c.checkDate), c.equipmentId,
         c.packNumber === null || c.packNumber === undefined ? "" : c.packNumber,
         c.cylinderNumber || "",
         c.cylinderPressurePsi === null || c.cylinderPressurePsi === undefined ? "" : c.cylinderPressurePsi,
+        fmtDate(c.hydroDate),
         fmtStatus(c.regulatorStatus), fmtStatus(c.passDeviceStatus), fmtStatus(c.strapsStatus),
         fmtStatus(c.cylinderValveStatus), fmtStatus(c.gaugesStatus),
+        fmtStatus(c.scratchesStatus),
         c.result === "pass" ? "Pass" : "Fail", c.notes || "",
       ]),
     ];

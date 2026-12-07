@@ -84,7 +84,12 @@ module.exports = async (req, res) => {
     const action = body.action;
 
     if (action === "createcheck") {
-      const items = ["regulatorStatus", "passDeviceStatus", "strapsStatus", "cylinderValveStatus", "gaugesStatus"];
+      const packItems = ["regulatorStatus", "passDeviceStatus", "strapsStatus", "cylinderValveStatus", "gaugesStatus"];
+      // Cylinder checks use only cylinder & valve + deep scratches/markings;
+      // pack checks use all five pack items.
+      const items = body.equipmentType === "cylinder"
+        ? ["cylinderValveStatus", "scratchesStatus"]
+        : packItems;
       if (!body.memberName || !String(body.memberName).trim()) return bad(res, 400, "Enter your name.");
       if (!body.checkDate) return bad(res, 400, "Enter the date of the check.");
       if (body.equipmentType === "scba" && (body.packNumber === null || body.packNumber === undefined))
@@ -118,17 +123,20 @@ module.exports = async (req, res) => {
               : String(body.equipmentId).trim(),
         cylinderPressurePsi: pressure === undefined ? null : pressure,
         cylinderNumber: String(body.cylinderNumber || "").trim(),
-        regulatorStatus: body.regulatorStatus,
-        passDeviceStatus: body.passDeviceStatus,
-        strapsStatus: body.strapsStatus,
+        hydroDate: body.hydroDate || null,
+        regulatorStatus: body.regulatorStatus || "na",
+        passDeviceStatus: body.passDeviceStatus || "na",
+        strapsStatus: body.strapsStatus || "na",
         cylinderValveStatus: body.cylinderValveStatus,
-        gaugesStatus: body.gaugesStatus,
+        gaugesStatus: body.gaugesStatus || "na",
+        scratchesStatus: body.scratchesStatus || "na",
         result: body.result,
         notes: String(body.notes || "").trim(),
         createdAt: Date.now(),
       };
       state.checks.push(check);
-      // Logging a check creates/updates that cylinder's pressure.
+      // Logging a check creates/updates that cylinder's pressure (and hydro date, if given).
+      // Existing cylinder records — number, serial, hydro date — are preserved, never cleared.
       if (check.cylinderNumber && check.cylinderPressurePsi !== null) {
         const key = check.cylinderNumber;
         const existing = state.cylinders[key] || {
@@ -138,6 +146,17 @@ module.exports = async (req, res) => {
           serialNumber: null,
         };
         existing.pressurePsi = check.cylinderPressurePsi;
+        if (check.hydroDate) existing.hydroDate = check.hydroDate;
+        state.cylinders[key] = existing;
+      } else if (check.cylinderNumber && check.hydroDate) {
+        const key = check.cylinderNumber;
+        const existing = state.cylinders[key] || {
+          cylinderNumber: key,
+          pressurePsi: null,
+          hydroDate: null,
+          serialNumber: null,
+        };
+        existing.hydroDate = check.hydroDate;
         state.cylinders[key] = existing;
       }
       await saveState(state);
@@ -165,11 +184,17 @@ module.exports = async (req, res) => {
     if (action === "upsertcylinder") {
       if (!String(body.cylinderNumber || "").trim()) return bad(res, 400, "Enter the cylinder number.");
       const key = String(body.cylinderNumber).trim();
+      // Preserve existing values when a field is left blank — an edit must
+      // never wipe a cylinder's serial number, pressure, or hydro date.
+      const existing = state.cylinders[key] || {};
+      const serial = String(body.serialNumber || "").trim();
       state.cylinders[key] = {
         cylinderNumber: key,
-        pressurePsi: body.pressurePsi === undefined ? null : body.pressurePsi,
-        hydroDate: body.hydroDate || null,
-        serialNumber: String(body.serialNumber || "").trim() || null,
+        pressurePsi: body.pressurePsi === undefined || body.pressurePsi === null
+          ? (existing.pressurePsi === undefined ? null : existing.pressurePsi)
+          : body.pressurePsi,
+        hydroDate: body.hydroDate || existing.hydroDate || null,
+        serialNumber: serial || existing.serialNumber || null,
       };
       await saveState(state);
       return res.status(200).json({ cylinder: state.cylinders[key] });
