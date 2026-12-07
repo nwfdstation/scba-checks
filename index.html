@@ -43,8 +43,8 @@ main{max-width:48rem;margin:0 auto;padding:1rem 1rem 4rem}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem}
 .field{margin-bottom:1rem}
 label,.lab{display:block;font-size:.85rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
-input[type=text],input[type=date],input[type=number],input[type=search],textarea{width:100%;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:.6rem .75rem;margin-top:.25rem;outline:none}
-input:focus,textarea:focus{border-color:var(--accent)}
+input[type=text],input[type=date],input[type=number],input[type=search],textarea,select{width:100%;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:.6rem .75rem;margin-top:.25rem;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 .err{margin-top:.25rem;font-size:.85rem;font-weight:500;color:var(--fail)}
 .muted{color:var(--dim);font-size:.9rem}
 .btn{display:inline-block;border:0;border-radius:var(--radius);background:var(--accent);color:var(--accent-ink);font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:.7rem 1.25rem;font-size:1.05rem}
@@ -60,11 +60,6 @@ input:focus,textarea:focus{border-color:var(--accent)}
 .packgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem;margin-top:.5rem}
 .packgrid button{position:relative;border:2px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);padding:.6rem 0;font-size:1.5rem;font-weight:700}
 .packgrid button[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
-.cylgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-top:.5rem}
-.cylgrid button{position:relative;border:2px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);padding:.55rem .25rem;font-size:1.05rem;font-weight:700;line-height:1.25}
-.cylgrid button small{display:block;font-size:.65rem;font-weight:600;color:var(--dim);margin-top:.15rem}
-.cylgrid button[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
-.cylgrid button[aria-pressed=true] small{color:rgba(255,255,255,.85)}
 .dot{position:absolute;right:6px;top:6px;height:10px;width:10px;border-radius:50%}
 .dot.pass{background:var(--pass)}.dot.fail{background:var(--fail)}
 .item{padding:.75rem;border-bottom:1px solid var(--border)}
