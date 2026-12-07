@@ -202,7 +202,7 @@ module.exports = async (req, res) => {
     ];
 
     const packRows = [
-      ["Pack number", "Serial number", "Last flow-check date", "Last check result", "Last checked by", "Last check date"],
+      ["Pack number", "Serial number", "Last flow-check date", "Last flow test date", "Last check result", "Last checked by", "Last check date"],
       ...Array.from({ length: 25 }, (_, n) => {
         const d = packs.find((p) => p.packNumber === n);
         const last = latestByPack.get(n);
@@ -210,6 +210,7 @@ module.exports = async (req, res) => {
           n,
           d ? d.serialNumber || "" : "",
           d && d.lastFlowCheckDate ? fmtDate(d.lastFlowCheckDate) : "",
+          d && d.lastFlowTestDate ? fmtDate(d.lastFlowTestDate) : "",
           last ? (last.result === "pass" ? "Pass" : "Fail") : "",
           last ? last.memberName : "",
           last ? fmtDate(last.checkDate) : "",
