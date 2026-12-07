@@ -75,11 +75,12 @@ function viewPacks(){
 }
 function viewCylinders(){
   const vis=state.cylinders.filter(c=>c.cylinderNumber.toLowerCase().includes(state.cylSearch.trim().toLowerCase()));
-  return `<section><p class="muted">Every cylinder tracked by its cylinder number, with its last recorded pressure and hydro date. Logging a pack check updates that cylinder's pressure here.</p>
+  return `<section><p class="muted">Every cylinder tracked by its cylinder number and serial number, with its last recorded pressure and hydro date. Logging a pack check updates that cylinder's pressure here.</p>
   <form id="cyl-form" class="card" style="margin-top:1rem">
     <p class="cond" style="font-size:1.5rem;font-weight:700;text-transform:uppercase;margin:0">${state.editingCylinder?`Edit Cylinder ${esc(state.editingCylinder)}`:"Add a cylinder"}</p>
     <div class="grid2" style="margin-top:.75rem">
       <div class="field"><label for="cyl-number">Cylinder number</label><input id="cyl-number" type="text" placeholder="Cylinder number" value="${esc(state.cylNumberInput)}" ${state.editingCylinder?"disabled":""}></div>
+      <div class="field"><label for="cyl-serial">Serial number</label><input id="cyl-serial" type="text" placeholder="Serial number" value="${esc(state.cylSerialInput)}"></div>
       <div class="field"><label for="cyl-pressure">Pressure (psi)</label><input id="cyl-pressure" type="number" inputmode="numeric" placeholder="4500" value="${esc(state.cylPressureInput)}"></div>
       <div class="field"><label for="cyl-hydro">Hydro date</label><input id="cyl-hydro" type="date" value="${esc(state.cylHydroInput)}"></div>
     </div>
@@ -92,7 +93,7 @@ function viewCylinders(){
    :vis.length===0?`<p class="muted" style="text-align:center;margin-top:2rem">No cylinder matches that search.</p>`
    :vis.map(c=>{const last=state.checks.find(x=>x.cylinderNumber.toLowerCase()===c.cylinderNumber.toLowerCase());return `<div class="cylitem">
      <div style="display:flex;justify-content:space-between;gap:.75rem"><p class="cond" style="font-size:1.5rem;font-weight:700;margin:0">Cylinder ${esc(c.cylinderNumber)}</p><p class="cond" style="font-size:1.5rem;font-weight:700;margin:0">${c.pressurePsi!==null&&c.pressurePsi!==undefined?Number(c.pressurePsi).toLocaleString()+" psi":"— psi"}</p></div>
-     <p class="muted" style="margin:.25rem 0 0">Hydro date <b style="color:var(--text)">${c.hydroDate?fmtDate(c.hydroDate):"not recorded"}</b>${last?` · Last checked ${fmtDate(last.checkDate)} on ${esc(last.equipmentId)} by ${esc(last.memberName)} (${last.result})`:""}</p>
+     <p class="muted" style="margin:.25rem 0 0">Serial <b style="color:var(--text)">${c.serialNumber?esc(c.serialNumber):"not recorded"}</b> · Hydro date <b style="color:var(--text)">${c.hydroDate?fmtDate(c.hydroDate):"not recorded"}</b>${last?` · Last checked ${fmtDate(last.checkDate)} on ${esc(last.equipmentId)} by ${esc(last.memberName)} (${last.result})`:""}</p>
      <div class="rowbtns"><button type="button" class="btn btn-ghost" data-edit-cyl="${esc(c.cylinderNumber)}">Edit</button>
      ${state.confirmDeleteCylinder===c.cylinderNumber?`<button type="button" class="btn" style="background:var(--fail)" data-confirm-del-cyl="${esc(c.cylinderNumber)}">Confirm remove</button><button type="button" class="btn btn-ghost" data-cancel-del-cyl>Keep it</button>`:`<button type="button" class="btn btn-danger" data-del-cyl="${esc(c.cylinderNumber)}">Remove</button>`}</div>
    </div>`}).join("")}
@@ -164,13 +165,14 @@ function bind(){
   const cf=q("#cyl-form");
   if(cf){
     q("#cyl-number").oninput=e=>state.cylNumberInput=e.target.value;
+    q("#cyl-serial").oninput=e=>state.cylSerialInput=e.target.value;
     q("#cyl-pressure").oninput=e=>state.cylPressureInput=e.target.value;
     q("#cyl-hydro").onchange=e=>state.cylHydroInput=e.target.value;
     const cs=q("#cyl-search"); if(cs) cs.oninput=e=>{state.cylSearch=e.target.value;render();const n=q("#cyl-search");if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}};
     cf.onsubmit=submitCylinder;
-    qa("[data-cancel-cyl]").forEach(b=>b.onclick=()=>{state.editingCylinder=null;state.cylNumberInput="";state.cylPressureInput="";state.cylHydroInput="";render()});
+    qa("[data-cancel-cyl]").forEach(b=>b.onclick=()=>{state.editingCylinder=null;state.cylNumberInput="";state.cylSerialInput="";state.cylPressureInput="";state.cylHydroInput="";render()});
   }
-  qa("[data-edit-cyl]").forEach(b=>b.onclick=()=>{const c=state.cylinders.find(x=>x.cylinderNumber===b.dataset.editCyl);if(!c)return;state.editingCylinder=c.cylinderNumber;state.cylNumberInput=c.cylinderNumber;state.cylPressureInput=c.pressurePsi===null?"":String(c.pressurePsi);state.cylHydroInput=c.hydroDate||"";state.cylSaveMsg=null;state.cylSaveError=null;render()});
+  qa("[data-edit-cyl]").forEach(b=>b.onclick=()=>{const c=state.cylinders.find(x=>x.cylinderNumber===b.dataset.editCyl);if(!c)return;state.editingCylinder=c.cylinderNumber;state.cylNumberInput=c.cylinderNumber;state.cylSerialInput=c.serialNumber||"";state.cylPressureInput=c.pressurePsi===null?"":String(c.pressurePsi);state.cylHydroInput=c.hydroDate||"";state.cylSaveMsg=null;state.cylSaveError=null;render()});
   qa("[data-del-cyl]").forEach(b=>b.onclick=()=>{state.confirmDeleteCylinder=b.dataset.delCyl;render()});
   qa("[data-cancel-del-cyl]").forEach(b=>b.onclick=()=>{state.confirmDeleteCylinder=null;render()});
   qa("[data-confirm-del-cyl]").forEach(b=>b.onclick=async()=>{try{await api(null,{action:"deletecylinder",cylinderNumber:b.dataset.confirmDelCyl});state.confirmDeleteCylinder=null;await load()}catch(err){state.cylSaveError=err.message;render()}});
@@ -203,9 +205,9 @@ async function submitCylinder(e){
   const p=state.cylPressureInput.trim()===""?null:Number(state.cylPressureInput);
   if(p!==null&&(!Number.isInteger(p)||p<0||p>10000)){state.cylSaveError="Enter the pressure as a whole number of psi.";render();return}
   try{
-    await api(null,{action:"upsertcylinder",cylinderNumber:state.cylNumberInput.trim(),pressurePsi:p,hydroDate:state.cylHydroInput||null});
+    await api(null,{action:"upsertcylinder",cylinderNumber:state.cylNumberInput.trim(),serialNumber:state.cylSerialInput.trim(),pressurePsi:p,hydroDate:state.cylHydroInput||null});
     state.cylSaveMsg=`Saved Cylinder ${state.cylNumberInput.trim()}.`;state.cylSaveError=null;
-    state.editingCylinder=null;state.cylNumberInput="";state.cylPressureInput="";state.cylHydroInput="";
+    state.editingCylinder=null;state.cylNumberInput="";state.cylSerialInput="";state.cylPressureInput="";state.cylHydroInput="";
     await load();
   }catch(err){state.cylSaveError=err.message;render()}
 }

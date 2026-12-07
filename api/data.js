@@ -7,7 +7,7 @@
 //    loader now finds the blob via list() instead of a guessed URL.
 //  - DATA_FILE (local dev only) uses a local JSON file instead of Blob.
 // State shape: { checks: [], packDetails: { "7": {packNumber, serialNumber, lastFlowCheckDate} },
-//                cylinders: { "CYL-1": {cylinderNumber, pressurePsi, hydroDate} } }
+//                cylinders: { "BTL 10": {cylinderNumber, pressurePsi, hydroDate, serialNumber} } }
 const fs = require("fs");
 const { loadState } = require("./_store");
 
@@ -133,6 +133,7 @@ module.exports = async (req, res) => {
           cylinderNumber: key,
           pressurePsi: null,
           hydroDate: null,
+          serialNumber: null,
         };
         existing.pressurePsi = check.cylinderPressurePsi;
         state.cylinders[key] = existing;
@@ -166,6 +167,7 @@ module.exports = async (req, res) => {
         cylinderNumber: key,
         pressurePsi: body.pressurePsi === undefined ? null : body.pressurePsi,
         hydroDate: body.hydroDate || null,
+        serialNumber: String(body.serialNumber || "").trim() || null,
       };
       await saveState(state);
       return res.status(200).json({ cylinder: state.cylinders[key] });

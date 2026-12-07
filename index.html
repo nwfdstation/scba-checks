@@ -125,7 +125,7 @@ const state={tab:"new",checks:[],packs:{},cylinders:[],loading:true,error:null,
  memberName:"",checkDate:todayLocal(),equipmentType:"scba",packNumber:null,equipmentId:"",
  pressure:"",cylinderNumber:"",items:{},result:null,notes:"",errors:{},saveError:null,savedBanner:null,
  selectedPack:null,serialInput:"",flowInput:"",packSaveMsg:null,packSaveError:null,
- cylNumberInput:"",cylPressureInput:"",cylHydroInput:"",editingCylinder:null,cylSearch:"",cylSaveMsg:null,cylSaveError:null,confirmDeleteCylinder:null,
+ cylNumberInput:"",cylSerialInput:"",cylPressureInput:"",cylHydroInput:"",editingCylinder:null,cylSearch:"",cylSaveMsg:null,cylSaveError:null,confirmDeleteCylinder:null,
  search:"",filter:"all",confirmDeleteId:null,expandedId:null,deleteError:null,exportMsg:null};
 ITEMS.forEach(i=>state.items[i.key]=null);
 function todayLocal(){const n=new Date();return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")}

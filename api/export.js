@@ -215,9 +215,10 @@ module.exports = async (req, res) => {
     ];
 
     const cylRows = [
-      ["Cylinder number", "Pressure (psi)", "Hydro date"],
+      ["Cylinder number", "Serial number", "Pressure (psi)", "Hydro date"],
       ...cylinders.map((c) => [
         c.cylinderNumber,
+        c.serialNumber || "",
         c.pressurePsi === null || c.pressurePsi === undefined ? "" : c.pressurePsi,
         fmtDate(c.hydroDate),
       ]),
