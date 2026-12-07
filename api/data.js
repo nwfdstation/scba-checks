@@ -6,7 +6,7 @@
 //    to succeed but the log never came back on the next read, so the
 //    loader now finds the blob via list() instead of a guessed URL.
 //  - DATA_FILE (local dev only) uses a local JSON file instead of Blob.
-// State shape: { checks: [], packDetails: { "7": {packNumber, serialNumber, lastFlowCheckDate, lastFlowTestDate} },
+// State shape: { checks: [], packDetails: { "7": {packNumber, serialNumber, lastFlowCheckDate} },
 //                cylinders: { "BTL 10": {cylinderNumber, pressurePsi, hydroDate, serialNumber} } }
 const fs = require("fs");
 const { loadState } = require("./_store");
@@ -172,14 +172,10 @@ module.exports = async (req, res) => {
     if (action === "updatepackdetails") {
       const n = Number(body.packNumber);
       if (!Number.isInteger(n) || n < 0 || n > 24) return bad(res, 400, "Pack number must be 0 to 24.");
-      const existing = state.packDetails[String(n)] || {};
       state.packDetails[String(n)] = {
         packNumber: n,
         serialNumber: String(body.serialNumber || "").trim(),
         lastFlowCheckDate: body.lastFlowCheckDate || null,
-        // Preserve an existing last flow test date when an older client
-        // omits the field; the current front end always sends it.
-        lastFlowTestDate: body.lastFlowTestDate !== undefined ? (body.lastFlowTestDate || null) : (existing.lastFlowTestDate || null),
       };
       await saveState(state);
       return res.status(200).json({ pack: state.packDetails[String(n)] });
