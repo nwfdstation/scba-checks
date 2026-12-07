@@ -1,1 +1,1 @@
-{"description":"New Windsor Fire Department SCBA and Equipment Checks — shared check log for packs 0-24 and cylinders","engines":{"node":">=18"},"name":"scba-checks","private":true,"version":"1.0.0"}
+{"dependencies":{"@vercel/blob":"0.27.0"},"description":"New Windsor Fire Department SCBA and Equipment Checks — shared check log for packs 0-24 and cylinders","engines":{"node":">=18"},"name":"scba-checks","private":true,"version":"1.0.0"}

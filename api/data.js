@@ -1,44 +1,17 @@
 // SCBA and Equipment Checks — data API.
 // Storage: Vercel Blob (public store "scba-checks-data").
 //  - BLOB_READ_WRITE_TOKEN is auto-injected when the Blob store is linked to the Vercel project.
-//  - BLOB_DATA_URL overrides the public blob URL (default is the deterministic public URL
-//    for this store: https://store_HP1vUR2Cvkfoa7dx.public.blob.vercel-storage.com/scba-data.json)
+//  - Saves and loads go through the official @vercel/blob SDK. The
+//    earlier hand-rolled PUT (api version 7, guessed public URL) appeared
+//    to succeed but the log never came back on the next read, so the
+//    loader now finds the blob via list() instead of a guessed URL.
 //  - DATA_FILE (local dev only) uses a local JSON file instead of Blob.
 // State shape: { checks: [], packDetails: { "7": {packNumber, serialNumber, lastFlowCheckDate} },
 //                cylinders: { "CYL-1": {cylinderNumber, pressurePsi, hydroDate} } }
 const fs = require("fs");
-const path = require("path");
+const { loadState } = require("./_store");
 
 const BLOB_PATH = "scba-data.json";
-const DEFAULT_BLOB_URL =
-  "https://store_HP1vUR2Cvkfoa7dx.public.blob.vercel-storage.com/scba-data.json";
-
-function emptyState() {
-  return { checks: [], packDetails: {}, cylinders: {} };
-}
-
-async function loadState() {
-  if (process.env.DATA_FILE) {
-    try {
-      return JSON.parse(fs.readFileSync(process.env.DATA_FILE, "utf8"));
-    } catch {
-      return emptyState();
-    }
-  }
-  const url = process.env.BLOB_DATA_URL || DEFAULT_BLOB_URL;
-  try {
-    const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) return emptyState();
-    const data = await res.json();
-    return {
-      checks: Array.isArray(data.checks) ? data.checks : [],
-      packDetails: data.packDetails || {},
-      cylinders: data.cylinders || {},
-    };
-  } catch {
-    return emptyState();
-  }
-}
 
 async function saveState(state) {
   const body = JSON.stringify(state);
@@ -48,21 +21,13 @@ async function saveState(state) {
   }
   const token = process.env.BLOB_READ_WRITE_TOKEN;
   if (!token) throw new Error("BLOB_READ_WRITE_TOKEN is not configured");
-  const res = await fetch(`https://blob.vercel-storage.com/${BLOB_PATH}`, {
-    method: "PUT",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-      "x-api-version": "7",
-      "x-add-random-suffix": "0",
-      "x-content-type": "application/json",
-    },
-    body,
+  const { put } = require("@vercel/blob");
+  await put(BLOB_PATH, body, {
+    access: "public",
+    addRandomSuffix: false,
+    contentType: "application/json",
+    token,
   });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Blob save failed (${res.status}): ${text.slice(0, 200)}`);
-  }
 }
 
 function bad(res, status, message) {
