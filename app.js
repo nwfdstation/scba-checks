@@ -36,6 +36,7 @@ function viewNew(){
       <div class="field"><label for="pressure">Cylinder pressure</label>
         <div style="display:flex;gap:.5rem;margin-top:.25rem"><input id="pressure" type="number" inputmode="numeric" placeholder="4500" value="${esc(state.pressure)}" style="font-size:1.8rem;font-weight:700;margin-top:0"><span style="display:flex;align-items:center;background:var(--surface-alt);border-radius:var(--radius);padding:0 1rem;font-weight:700;text-transform:uppercase;color:var(--dim)">psi</span></div>
       ${err("pressure")}</div>
+      ${state.equipmentType==="scba"?`<div class="field" style="grid-column:1 / -1"><label for="flow-check-date">Flow check date</label><input id="flow-check-date" type="date" value="${esc(state.checkFlowInput)}"><p class="muted" style="margin:.25rem 0 0">Saved to this pack when the check is logged.</p></div>`:""}
       ${state.equipmentType==="cylinder"?`<div class="field"><label for="hydro-date">Hydro date</label><input id="hydro-date" type="date" value="${esc(state.hydroInput)}"><p class="muted" style="margin:.25rem 0 0">Saved to this cylinder when the check is logged.</p></div>`:""}
     </div>
   </fieldset>
@@ -131,7 +132,7 @@ function viewLog(){
   ${state.checks.length===0?`<div style="text-align:center;margin-top:2rem"><p class="cond" style="font-size:1.5rem;font-weight:700;text-transform:uppercase">No checks logged yet</p><p class="muted">The first pack check a member logs will show up here.</p><button type="button" class="btn cond" style="margin-top:1rem" data-goto-new>Log a check</button></div>`
    :visible.length===0?`<p class="muted" style="text-align:center;margin-top:2rem">Nothing in the log matches that search.</p>`
    :`<ul style="list-style:none;padding:0;margin-top:1rem">${visible.map(c=>{const issues=itemsForCheck(c).filter(i=>c[i.key]==="issue");const exp=state.expandedId===c.id;return `<li class="logitem" style="border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:.75rem 1rem">
-     <div style="display:flex;justify-content:space-between;gap:.75rem"><div><p class="cond" style="font-size:1.5rem;font-weight:700;margin:0">${esc(c.equipmentId)}</p><p class="muted" style="margin:0">${esc(c.memberName)} · ${fmtDate(c.checkDate)}${c.cylinderNumber?` · Cylinder ${esc(c.cylinderNumber)}`:""}${c.cylinderPressurePsi!==null&&c.cylinderPressurePsi!==undefined?` · ${Number(c.cylinderPressurePsi).toLocaleString()} psi`:""}</p></div><span class="pill ${c.result}">${c.result}</span></div>
+     <div style="display:flex;justify-content:space-between;gap:.75rem"><div><p class="cond" style="font-size:1.5rem;font-weight:700;margin:0">${esc(c.equipmentId)}</p><p class="muted" style="margin:0">${esc(c.memberName)} · ${fmtDate(c.checkDate)}${c.cylinderNumber?` · Cylinder ${esc(c.cylinderNumber)}`:""}${c.cylinderPressurePsi!==null&&c.cylinderPressurePsi!==undefined?` · ${Number(c.cylinderPressurePsi).toLocaleString()} psi`:""}${c.flowCheckDate?` · Flow check ${fmtDate(c.flowCheckDate)}`:""}</p></div><span class="pill ${c.result}">${c.result}</span></div>
      ${issues.length?`<p style="background:var(--warn-bg);border-radius:8px;padding:.5rem .75rem;font-size:.9rem;font-weight:500;color:var(--warn)">Issue: ${issues.map(i=>i.label).join(", ")}</p>`:""}
      ${c.notes?`<p style="font-size:.9rem">${esc(c.notes)}</p>`:""}
      ${exp?`<ul style="display:grid;grid-template-columns:1fr 1fr;gap:.25rem 1rem;font-size:.9rem;padding:0;list-style:none">${itemsForCheck(c).map(it=>`<li style="display:flex;justify-content:space-between"><span class="muted">${it.label}</span><b style="color:${c[it.key]==="ok"?"var(--pass)":c[it.key]==="issue"?"var(--warn)":"var(--dim)"}">${statusLabel(c[it.key])}</b></li>`).join("")}</ul>`:""}
@@ -149,9 +150,10 @@ function bind(){
     q("#member-name").oninput=e=>state.memberName=e.target.value;
     q("#check-date").onchange=e=>state.checkDate=e.target.value;
     qa("[data-type]").forEach(b=>b.onclick=()=>{state.equipmentType=b.dataset.type;render()});
-    qa("[data-pack]").forEach(b=>b.onclick=()=>{state.packNumber=Number(b.dataset.pack);render()});
+    qa("[data-pack]").forEach(b=>b.onclick=()=>{state.packNumber=Number(b.dataset.pack);const d=state.packs[state.packNumber];state.checkFlowInput=d&&d.lastFlowCheckDate?d.lastFlowCheckDate:"";render()});
     const csel=q("#cylinder-select"); if(csel) csel.onchange=e=>{state.cylinderNumber=e.target.value;const k=state.cylinders.find(c=>c.cylinderNumber.toLowerCase()===e.target.value.toLowerCase());state.hydroInput=k&&k.hydroDate?k.hydroDate:"";render()};
     q("#pressure").oninput=e=>state.pressure=e.target.value;
+    const fd=q("#flow-check-date"); if(fd) fd.onchange=e=>state.checkFlowInput=e.target.value;
     const hd=q("#hydro-date"); if(hd) hd.onchange=e=>state.hydroInput=e.target.value;
     qa("[data-all-ok]").forEach(b=>b.onclick=()=>{checklistItems().forEach(i=>state.items[i.key]="ok");render()});
     qa("[data-item]").forEach(b=>b.onclick=()=>{state.items[b.dataset.item]=b.dataset.status;render()});
@@ -164,7 +166,7 @@ function bind(){
     q("#pack-serial").oninput=e=>state.serialInput=e.target.value;
     q("#pack-flow-date").onchange=e=>state.flowInput=e.target.value;
     pf.onsubmit=async e=>{e.preventDefault();try{await api(null,{action:"updatepackdetails",packNumber:state.selectedPack,serialNumber:state.serialInput.trim(),lastFlowCheckDate:state.flowInput||null});state.packSaveMsg=`Saved details for Pack ${state.selectedPack}.`;state.packSaveError=null;await load()}catch(err){state.packSaveError=err.message;render()}};
-    qa("[data-log-pack]").forEach(b=>b.onclick=()=>{state.equipmentType="scba";state.packNumber=Number(b.dataset.logPack);state.tab="new";render()});
+    qa("[data-log-pack]").forEach(b=>b.onclick=()=>{state.equipmentType="scba";state.packNumber=Number(b.dataset.logPack);const d=state.packs[state.packNumber];state.checkFlowInput=d&&d.lastFlowCheckDate?d.lastFlowCheckDate:"";state.tab="new";render()});
     qa("[data-close-pack]").forEach(b=>b.onclick=()=>{state.selectedPack=null;render()});
   }
   qa("[data-select-pack]").forEach(b=>b.onclick=()=>{const n=Number(b.dataset.selectPack);state.selectedPack=n;const d=state.packs[n];state.serialInput=d?d.serialNumber||"":"";state.flowInput=d?d.lastFlowCheckDate||"":"";state.packSaveMsg=null;state.packSaveError=null;render()});
@@ -238,10 +240,10 @@ async function submitCheck(e){
   const btn=document.getElementById("submit-check"); if(btn){btn.disabled=true;btn.textContent="Logging…"}
   try{
     const isCyl=state.equipmentType==="cylinder";
-    await api(null,{action:"createcheck",memberName:state.memberName.trim(),checkDate:state.checkDate,equipmentType:state.equipmentType,packNumber:state.equipmentType==="scba"?state.packNumber:null,equipmentId:state.equipmentId.trim(),cylinderPressurePsi:pressure,cylinderNumber:state.cylinderNumber.trim(),hydroDate:isCyl?(state.hydroInput||null):null,regulatorStatus:isCyl?"na":state.items.regulatorStatus,passDeviceStatus:isCyl?"na":state.items.passDeviceStatus,strapsStatus:isCyl?"na":state.items.strapsStatus,cylinderValveStatus:state.items.cylinderValveStatus,gaugesStatus:isCyl?"na":state.items.gaugesStatus,scratchesStatus:isCyl?state.items.scratchesStatus:"na",result:state.result,notes:state.notes.trim()});
+    await api(null,{action:"createcheck",memberName:state.memberName.trim(),checkDate:state.checkDate,equipmentType:state.equipmentType,packNumber:state.equipmentType==="scba"?state.packNumber:null,equipmentId:state.equipmentId.trim(),cylinderPressurePsi:pressure,cylinderNumber:state.cylinderNumber.trim(),hydroDate:isCyl?(state.hydroInput||null):null,flowCheckDate:state.equipmentType==="scba"?(state.checkFlowInput||null):null,regulatorStatus:isCyl?"na":state.items.regulatorStatus,passDeviceStatus:isCyl?"na":state.items.passDeviceStatus,strapsStatus:isCyl?"na":state.items.strapsStatus,cylinderValveStatus:state.items.cylinderValveStatus,gaugesStatus:isCyl?"na":state.items.gaugesStatus,batteriesStatus:isCyl?"na":state.items.batteriesStatus,scratchesStatus:isCyl?state.items.scratchesStatus:"na",result:state.result,notes:state.notes.trim()});
     const what=state.equipmentType==="scba"?`Pack ${state.packNumber}`:state.equipmentType==="cylinder"?`Cylinder ${state.cylinderNumber.trim()}`:state.equipmentId;
     state.savedBanner=`Logged — ${what} ${state.result==="pass"?"PASSED":"FAILED"} by ${state.memberName.trim()}.`;
-    state.errors={};state.packNumber=null;state.equipmentId="";state.pressure="";state.cylinderNumber="";state.hydroInput="";ITEMS.forEach(i=>state.items[i.key]=null);CYLINDER_ITEMS.forEach(i=>state.items[i.key]=null);state.result=null;state.notes="";
+    state.errors={};state.packNumber=null;state.equipmentId="";state.pressure="";state.cylinderNumber="";state.hydroInput="";state.checkFlowInput="";ITEMS.forEach(i=>state.items[i.key]=null);CYLINDER_ITEMS.forEach(i=>state.items[i.key]=null);state.result=null;state.notes="";
     await load();
   }catch(err){state.saveError=err.message;render()}
 }

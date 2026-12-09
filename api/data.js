@@ -84,9 +84,9 @@ module.exports = async (req, res) => {
     const action = body.action;
 
     if (action === "createcheck") {
-      const packItems = ["regulatorStatus", "passDeviceStatus", "strapsStatus", "cylinderValveStatus", "gaugesStatus"];
+      const packItems = ["regulatorStatus", "passDeviceStatus", "strapsStatus", "cylinderValveStatus", "gaugesStatus", "batteriesStatus"];
       // Cylinder checks use only cylinder & valve + deep scratches/markings;
-      // pack checks use all five pack items.
+      // pack checks use all six pack items.
       const items = body.equipmentType === "cylinder"
         ? ["cylinderValveStatus", "scratchesStatus"]
         : packItems;
@@ -124,17 +124,31 @@ module.exports = async (req, res) => {
         cylinderPressurePsi: pressure === undefined ? null : pressure,
         cylinderNumber: String(body.cylinderNumber || "").trim(),
         hydroDate: body.hydroDate || null,
+        flowCheckDate: body.flowCheckDate || null,
         regulatorStatus: body.regulatorStatus || "na",
         passDeviceStatus: body.passDeviceStatus || "na",
         strapsStatus: body.strapsStatus || "na",
         cylinderValveStatus: body.cylinderValveStatus,
         gaugesStatus: body.gaugesStatus || "na",
+        batteriesStatus: body.batteriesStatus || "na",
         scratchesStatus: body.scratchesStatus || "na",
         result: body.result,
         notes: String(body.notes || "").trim(),
         createdAt: Date.now(),
       };
       state.checks.push(check);
+      // A pack check with a flow check date updates that pack's
+      // Last flow-check date (serial preserved, never cleared).
+      if (check.equipmentType === "scba" && check.flowCheckDate) {
+        const pk = String(check.packNumber);
+        const existingPack = state.packDetails[pk] || {
+          packNumber: check.packNumber,
+          serialNumber: "",
+          lastFlowCheckDate: null,
+        };
+        existingPack.lastFlowCheckDate = check.flowCheckDate;
+        state.packDetails[pk] = existingPack;
+      }
       // Logging a check creates/updates that cylinder's pressure (and hydro date, if given).
       // Existing cylinder records — number, serial, hydro date — are preserved, never cleared.
       if (check.cylinderNumber && check.cylinderPressurePsi !== null) {

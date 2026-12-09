@@ -122,6 +122,7 @@ const ITEMS=[
  {key:"strapsStatus",label:"Straps & harness",hint:"Webbing, buckles, backframe"},
  {key:"cylinderValveStatus",label:"Cylinder & valve",hint:"Secure, valve opens, no leaks"},
  {key:"gaugesStatus",label:"Gauges / HUD",hint:"Readings agree, low-air warning"},
+ {key:"batteriesStatus",label:"Batteries",hint:"Batteries charged and working"},
 ];
 const PACK_NUMBERS=Array.from({length:25},(_,i)=>i);
 // Cylinder checks use only these two items; pack checks use the five ITEMS above.
@@ -133,7 +134,7 @@ function checklistItems(){return state.equipmentType==="cylinder"?CYLINDER_ITEMS
 function itemsForCheck(c){return c&&c.equipmentType==="cylinder"?CYLINDER_ITEMS:ITEMS}
 const state={tab:"new",checks:[],packs:{},cylinders:[],loading:true,error:null,
  memberName:"",checkDate:todayLocal(),equipmentType:"scba",packNumber:null,equipmentId:"",
- pressure:"",cylinderNumber:"",hydroInput:"",items:{},result:null,notes:"",errors:{},saveError:null,savedBanner:null,
+ pressure:"",cylinderNumber:"",hydroInput:"",checkFlowInput:"",items:{},result:null,notes:"",errors:{},saveError:null,savedBanner:null,
  selectedPack:null,serialInput:"",flowInput:"",packSaveMsg:null,packSaveError:null,
  cylNumberInput:"",cylSerialInput:"",cylPressureInput:"",cylHydroInput:"",editingCylinder:null,cylSearch:"",cylSaveMsg:null,cylSaveError:null,confirmDeleteCylinder:null,
  search:"",filter:"all",confirmDeleteId:null,expandedId:null,deleteError:null,exportMsg:null};
