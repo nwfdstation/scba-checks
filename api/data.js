@@ -12,8 +12,8 @@ const fs = require("fs");
 const { loadState } = require("./_store");
 
 const BLOB_PATH = "scba-data.json";
-// Scott packs loaded from Shawn's photo list, Dec 9, 2026. Room for 10 more
-// packs down the road (15 loaded + 10 empty slots = 25 total capacity).
+// Scott packs loaded from Shawn's photo list, Dec 9, 2026 — 15 packs.
+// No placeholder slots yet; more packs will be added when Shawn sends them.
 const PACK_IDS = ["4-1","4-2","4-3","4-4","4-5","5-1","5-2","5-3","5-4","5-5","6-1","6-2","6-3","6-4","6-5"];
 function sortPacks(a, b) {
   const pa = String(a.packNumber).split("-").map(Number);
@@ -142,7 +142,7 @@ module.exports = async (req, res) => {
       };
       state.checks.push(check);
       // A pack check with a flow check date updates that pack's
-      // Last flow-check date (serial preserved, never cleared).
+      // Flow check due date (serial preserved, never cleared).
       if (check.equipmentType === "scba" && check.flowCheckDate) {
         const pk = String(check.packNumber);
         const existingPack = state.packDetails[pk] || {

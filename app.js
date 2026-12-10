@@ -18,7 +18,7 @@ function viewNew(){
     <p class="muted" style="margin:.75rem 0 0">Pack — tap one</p>
     <div class="packgrid" role="group" aria-label="Pack number">${PACK_IDS.map(n=>{const l=latest.get(n);return `<button type="button" aria-label="Pack ${n}" aria-pressed="${state.packNumber===n}" data-pack="${n}">${n}${l?`<span class="dot ${l.result}"></span>`:""}</button>`}).join("")}</div>
     <p class="muted" style="font-size:.8rem">Dot shows the pack's last logged result — green pass, red fail.</p>
-    ${state.packNumber!==null?`<p style="background:var(--surface-alt);border-radius:8px;padding:.6rem .75rem;font-size:.9rem"><b>Pack ${state.packNumber}</b> · Serial ${sel&&sel.serialNumber?esc(sel.serialNumber):"not recorded"} · Last flow check ${sel&&sel.lastFlowCheckDate?fmtDate(sel.lastFlowCheckDate):"not recorded"}</p>`:""}
+    ${state.packNumber!==null?`<p style="background:var(--surface-alt);border-radius:8px;padding:.6rem .75rem;font-size:.9rem"><b>Pack ${state.packNumber}</b> · Serial ${sel&&sel.serialNumber?esc(sel.serialNumber):"not recorded"} · Flow check due ${sel&&sel.lastFlowCheckDate?fmtDate(sel.lastFlowCheckDate):"not recorded"}</p>`:""}
     ${err("packNumber")}`
     :`
     <p class="muted" style="margin:.75rem 0 0">Cylinder — choose one of the ${state.cylinders.length} loaded bottles</p>
@@ -36,7 +36,7 @@ function viewNew(){
       <div class="field"><label for="pressure">Cylinder pressure</label>
         <div style="display:flex;gap:.5rem;margin-top:.25rem"><input id="pressure" type="number" inputmode="numeric" placeholder="4500" value="${esc(state.pressure)}" style="font-size:1.8rem;font-weight:700;margin-top:0"><span style="display:flex;align-items:center;background:var(--surface-alt);border-radius:var(--radius);padding:0 1rem;font-weight:700;text-transform:uppercase;color:var(--dim)">psi</span></div>
       ${err("pressure")}</div>
-      ${state.equipmentType==="scba"?`<div class="field" style="grid-column:1 / -1"><label for="flow-check-date">Flow check date</label><input id="flow-check-date" type="date" value="${esc(state.checkFlowInput)}"><p class="muted" style="margin:.25rem 0 0">Saved to this pack when the check is logged.</p></div>`:""}
+      ${state.equipmentType==="scba"?`<div class="field" style="grid-column:1 / -1"><label for="flow-check-date">Flow check due date</label><input id="flow-check-date" type="month" value="${esc(state.checkFlowInput)}"><p class="muted" style="margin:.25rem 0 0">Saved to this pack when the check is logged.</p></div>`:""}
       ${state.equipmentType==="cylinder"?`<div class="field"><label for="hydro-date">Hydro date</label><input id="hydro-date" type="date" value="${esc(state.hydroInput)}"><p class="muted" style="margin:.25rem 0 0">Saved to this cylinder when the check is logged.</p></div>`:""}
     </div>
   </fieldset>
@@ -63,13 +63,13 @@ function viewPacks(){
   const failed=PACK_IDS.filter(n=>latest.get(n)?.result==="fail");
   const sel=state.selectedPack;
   const detail=sel!==null?state.packs[sel]:null;
-  return `<section><p class="muted">15 SCBA packs, 4-1 through 6-5, with each pack's serial number, last flow-check date, and last logged check. Tap a pack to record or update its serial number and flow-check date. There is room for 10 more packs — the empty slots below are not assigned yet.</p>
+  return `<section><p class="muted">15 SCBA packs, 4-1 through 6-5, with each pack's serial number, flow check due date, and last logged check. Tap a pack to record or update its serial number and flow check due date.</p>
   ${failed.length?`<p class="alert" role="alert">Failed their last check: ${failed.map(n=>"Pack "+n).join(", ")}</p>`:""}
   ${sel!==null?`<form id="pack-form" class="card" style="border:2px solid var(--accent);margin-top:1rem">
     <p class="cond" style="font-size:1.5rem;font-weight:700;text-transform:uppercase;margin:0">Pack ${sel} details</p>
     <div class="grid2" style="margin-top:.75rem">
       <div class="field"><label for="pack-serial">Serial number</label><input id="pack-serial" type="text" placeholder="Pack serial number" value="${esc(state.serialInput)}"></div>
-      <div class="field"><label for="pack-flow-date">Last flow-check date</label><input id="pack-flow-date" type="date" value="${esc(state.flowInput)}"></div>
+      <div class="field"><label for="pack-flow-date">Flow check due date</label><input id="pack-flow-date" type="month" value="${esc(state.flowInput)}"></div>
     </div>
     ${state.packSaveMsg?`<p role="status" style="color:var(--pass);font-weight:500">${esc(state.packSaveMsg)}</p>`:""}
     ${state.packSaveError?`<p role="alert" style="color:var(--fail);font-weight:500">${esc(state.packSaveError)}</p>`:""}
@@ -77,8 +77,8 @@ function viewPacks(){
   </form>`:""}
   <div class="packboard">${PACK_IDS.map(n=>{const l=latest.get(n);const d=state.packs[n];return `<button type="button" class="packtile" aria-pressed="${sel===n}" data-select-pack="${n}">
     <span style="display:flex;justify-content:space-between;align-items:flex-start"><span class="n cond">${n}</span>${l?`<span class="pill ${l.result}">${l.result}</span>`:""}</span>
-    <span class="d">Serial <b style="color:var(--text)">${d&&d.serialNumber?esc(d.serialNumber):"not recorded"}</b><br>Flow check <b style="color:var(--text)">${d&&d.lastFlowCheckDate?fmtDate(d.lastFlowCheckDate):"not recorded"}</b><br>${l?`Checked ${fmtDate(l.checkDate)} · ${esc(l.memberName)}`:"No check logged"}</span>
-  </button>`}).join("")}${Array.from({length:PACK_CAPACITY-PACK_IDS.length},(_,i)=>`<div class="packtile empty" aria-hidden="true"><span class="n cond" style="display:block">—</span><span class="d">Future pack<br>Not assigned yet</span></div>`).join("")}</div></section>`;
+    <span class="d">Serial <b style="color:var(--text)">${d&&d.serialNumber?esc(d.serialNumber):"not recorded"}</b><br>Flow check due <b style="color:var(--text)">${d&&d.lastFlowCheckDate?fmtDate(d.lastFlowCheckDate):"not recorded"}</b><br>${l?`Checked ${fmtDate(l.checkDate)} · ${esc(l.memberName)}`:"No check logged"}</span>
+  </button>`}).join("")}</div></section>`;
 }
 function viewCylinders(){
   const vis=state.cylinders.filter(c=>c.cylinderNumber.toLowerCase().includes(state.cylSearch.trim().toLowerCase()));
@@ -132,7 +132,7 @@ function viewLog(){
   ${state.checks.length===0?`<div style="text-align:center;margin-top:2rem"><p class="cond" style="font-size:1.5rem;font-weight:700;text-transform:uppercase">No checks logged yet</p><p class="muted">The first pack check a member logs will show up here.</p><button type="button" class="btn cond" style="margin-top:1rem" data-goto-new>Log a check</button></div>`
    :visible.length===0?`<p class="muted" style="text-align:center;margin-top:2rem">Nothing in the log matches that search.</p>`
    :`<ul style="list-style:none;padding:0;margin-top:1rem">${visible.map(c=>{const issues=itemsForCheck(c).filter(i=>c[i.key]==="issue");const exp=state.expandedId===c.id;return `<li class="logitem" style="border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:.75rem 1rem">
-     <div style="display:flex;justify-content:space-between;gap:.75rem"><div><p class="cond" style="font-size:1.5rem;font-weight:700;margin:0">${esc(c.equipmentId)}</p><p class="muted" style="margin:0">${esc(c.memberName)} · ${fmtDate(c.checkDate)}${c.cylinderNumber?` · Cylinder ${esc(c.cylinderNumber)}`:""}${c.cylinderPressurePsi!==null&&c.cylinderPressurePsi!==undefined?` · ${Number(c.cylinderPressurePsi).toLocaleString()} psi`:""}${c.flowCheckDate?` · Flow check ${fmtDate(c.flowCheckDate)}`:""}</p></div><span class="pill ${c.result}">${c.result}</span></div>
+     <div style="display:flex;justify-content:space-between;gap:.75rem"><div><p class="cond" style="font-size:1.5rem;font-weight:700;margin:0">${esc(c.equipmentId)}</p><p class="muted" style="margin:0">${esc(c.memberName)} · ${fmtDate(c.checkDate)}${c.cylinderNumber?` · Cylinder ${esc(c.cylinderNumber)}`:""}${c.cylinderPressurePsi!==null&&c.cylinderPressurePsi!==undefined?` · ${Number(c.cylinderPressurePsi).toLocaleString()} psi`:""}${c.flowCheckDate?` · Flow check due ${fmtDate(c.flowCheckDate)}`:""}</p></div><span class="pill ${c.result}">${c.result}</span></div>
      ${issues.length?`<p style="background:var(--warn-bg);border-radius:8px;padding:.5rem .75rem;font-size:.9rem;font-weight:500;color:var(--warn)">Issue: ${issues.map(i=>i.label).join(", ")}</p>`:""}
      ${c.notes?`<p style="font-size:.9rem">${esc(c.notes)}</p>`:""}
      ${exp?`<ul style="display:grid;grid-template-columns:1fr 1fr;gap:.25rem 1rem;font-size:.9rem;padding:0;list-style:none">${itemsForCheck(c).map(it=>`<li style="display:flex;justify-content:space-between"><span class="muted">${it.label}</span><b style="color:${c[it.key]==="ok"?"var(--pass)":c[it.key]==="issue"?"var(--warn)":"var(--dim)"}">${statusLabel(c[it.key])}</b></li>`).join("")}</ul>`:""}

@@ -13,7 +13,10 @@ function esc(s) {
 }
 
 function fmtDate(v) {
-  return v ? String(v) : "";
+  if (!v) return "";
+  const m = /^(\d{4})-(\d{2})$/.exec(String(v));
+  if (m) return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][Number(m[2]) - 1] + " " + m[1];
+  return String(v);
 }
 
 function fmtStatus(v) {
@@ -189,7 +192,7 @@ module.exports = async (req, res) => {
     }
 
     const checksRows = [
-      ["ID", "Member name", "Date", "Equipment", "Pack", "Cylinder number", "Pressure (psi)", "Hydro date", "Flow check date",
+      ["ID", "Member name", "Date", "Equipment", "Pack", "Cylinder number", "Pressure (psi)", "Hydro date", "Flow check due date",
        "Regulator & air flow", "PASS device", "Straps & harness", "Cylinder & valve", "Gauges / HUD", "Batteries",
        "Deep scratches or markings",
        "Pass/Fail", "Notes"],
@@ -208,7 +211,7 @@ module.exports = async (req, res) => {
     ];
 
     const packRows = [
-      ["Pack number", "Serial number", "Last flow-check date", "Last check result", "Last checked by", "Last check date"],
+      ["Pack number", "Serial number", "Flow check due date", "Last check result", "Last checked by", "Last check date"],
       ...PACK_IDS.map((id) => {
         const d = packs.find((p) => String(p.packNumber) === id);
         const last = latestByPack.get(id);
@@ -221,8 +224,7 @@ module.exports = async (req, res) => {
           last ? fmtDate(last.checkDate) : "",
         ];
       }),
-      // Room for 10 more packs down the road (15 loaded + 10 empty slots).
-      ...Array.from({ length: 10 }, () => ["Future slot", "", "", "", "", ""]),
+
     ];
 
     const cylRows = [

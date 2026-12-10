@@ -126,8 +126,8 @@ const ITEMS=[
  {key:"batteriesStatus",label:"Batteries",hint:"Batteries charged and working"},
 ];
 const PACK_IDS=["4-1","4-2","4-3","4-4","4-5","5-1","5-2","5-3","5-4","5-5","6-1","6-2","6-3","6-4","6-5"];
-// Room for 10 more packs down the road: 15 loaded + 10 empty slots = 25 total.
-const PACK_CAPACITY=25;
+// 15 Scott packs loaded. No placeholder slots yet — more packs will be
+// added later when Shawn sends them.
 // Cylinder checks use only these two items; pack checks use the five ITEMS above.
 const CYLINDER_ITEMS=[
  {key:"cylinderValveStatus",label:"Cylinder & valve",hint:"Secure, valve opens, no leaks"},
@@ -144,7 +144,7 @@ const state={tab:"new",checks:[],packs:{},cylinders:[],loading:true,error:null,
 ITEMS.forEach(i=>state.items[i.key]=null);
 CYLINDER_ITEMS.forEach(i=>state.items[i.key]=null);
 function todayLocal(){const n=new Date();return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")}
-function fmtDate(v){if(!v)return v;if(v===todayLocal())return"Today";const d=new Date(v+"T00:00:00");if(isNaN(d))return v;return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"})}
+function fmtDate(v){if(!v)return v;const m=/^(\d{4})-(\d{2})$/.exec(v);if(m)return new Date(Number(m[1]),Number(m[2])-1,1).toLocaleDateString("en-US",{month:"short",year:"numeric"});if(v===todayLocal())return"Today";const d=new Date(v+"T00:00:00");if(isNaN(d))return v;return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"})}
 function esc(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function statusLabel(s){return s==="ok"?"OK":s==="issue"?"Issue":"N/A"}
 async function api(action,body){
