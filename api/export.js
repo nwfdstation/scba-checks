@@ -176,7 +176,7 @@ module.exports = async (req, res) => {
   try {
     const state = await loadState();
     const checks = [...state.checks].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    const PACK_IDS = ["4-1","4-2","4-3","4-4","4-5","5-1","5-2","5-3","5-4","5-5","6-1","6-2","6-3","6-4","6-5"];
+    const PACK_IDS = ["4-1","4-2","4-3","4-4","4-5","5-1","5-2","5-3","5-4","5-5","6-1","6-2","6-3","6-4","6-5","C-1","C-2","C-3","TR-1","TR-2","TR-3","TR-4","TR-5"];
     const packs = Object.values(state.packDetails).sort((a, b) => {
       const pa = String(a.packNumber).split("-").map(Number);
       const pb = String(b.packNumber).split("-").map(Number);
