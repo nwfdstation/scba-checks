@@ -1,7 +1,7 @@
 # SCBA and Equipment Checks — hosted build
 
 Standalone rebuild of the Muse fullstack app `scba-and-equipment-checks`, for
-https://scba.nwfd33.com. Same UI and behaviour: New Check, Packs 0–24,
+https://scba.nwfd33.com. Same UI and behaviour: New Check, Packs 4-1 to 6-5 (15 Scott packs, room for 10 more),
 Cylinders, Log, plus an Export button on the Log that downloads one .xlsx
 file with three tabs (Checks, Packs, Cylinders) for Google Sheets.
 

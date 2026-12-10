@@ -15,8 +15,8 @@ function viewNew(){
       <button type="button" aria-pressed="${state.equipmentType==="cylinder"}" data-type="cylinder">Cylinders</button>
     </div>
     ${state.equipmentType==="scba"?`
-    <p class="muted" style="margin:.75rem 0 0">Pack number — tap one, 0 through 24</p>
-    <div class="packgrid" role="group" aria-label="Pack number">${PACK_NUMBERS.map(n=>{const l=latest.get(n);return `<button type="button" aria-label="Pack ${n}" aria-pressed="${state.packNumber===n}" data-pack="${n}">${n}${l?`<span class="dot ${l.result}"></span>`:""}</button>`}).join("")}</div>
+    <p class="muted" style="margin:.75rem 0 0">Pack — tap one</p>
+    <div class="packgrid" role="group" aria-label="Pack number">${PACK_IDS.map(n=>{const l=latest.get(n);return `<button type="button" aria-label="Pack ${n}" aria-pressed="${state.packNumber===n}" data-pack="${n}">${n}${l?`<span class="dot ${l.result}"></span>`:""}</button>`}).join("")}</div>
     <p class="muted" style="font-size:.8rem">Dot shows the pack's last logged result — green pass, red fail.</p>
     ${state.packNumber!==null?`<p style="background:var(--surface-alt);border-radius:8px;padding:.6rem .75rem;font-size:.9rem"><b>Pack ${state.packNumber}</b> · Serial ${sel&&sel.serialNumber?esc(sel.serialNumber):"not recorded"} · Last flow check ${sel&&sel.lastFlowCheckDate?fmtDate(sel.lastFlowCheckDate):"not recorded"}</p>`:""}
     ${err("packNumber")}`
@@ -60,10 +60,10 @@ function viewNew(){
 }
 function viewPacks(){
   const latest=latestByPack();
-  const failed=PACK_NUMBERS.filter(n=>latest.get(n)?.result==="fail");
+  const failed=PACK_IDS.filter(n=>latest.get(n)?.result==="fail");
   const sel=state.selectedPack;
   const detail=sel!==null?state.packs[sel]:null;
-  return `<section><p class="muted">All 25 SCBA packs, 0 through 24, with each pack's serial number, last flow-check date, and last logged check. Tap a pack to record or update its serial number and flow-check date.</p>
+  return `<section><p class="muted">15 SCBA packs, 4-1 through 6-5, with each pack's serial number, last flow-check date, and last logged check. Tap a pack to record or update its serial number and flow-check date. There is room for 10 more packs — the empty slots below are not assigned yet.</p>
   ${failed.length?`<p class="alert" role="alert">Failed their last check: ${failed.map(n=>"Pack "+n).join(", ")}</p>`:""}
   ${sel!==null?`<form id="pack-form" class="card" style="border:2px solid var(--accent);margin-top:1rem">
     <p class="cond" style="font-size:1.5rem;font-weight:700;text-transform:uppercase;margin:0">Pack ${sel} details</p>
@@ -75,10 +75,10 @@ function viewPacks(){
     ${state.packSaveError?`<p role="alert" style="color:var(--fail);font-weight:500">${esc(state.packSaveError)}</p>`:""}
     <div class="rowbtns"><button type="submit" class="btn cond">Save pack details</button><button type="button" class="btn btn-ghost cond" data-log-pack="${sel}">Log a check for Pack ${sel}</button><button type="button" class="btn btn-ghost" data-close-pack>Close</button></div>
   </form>`:""}
-  <div class="packboard">${PACK_NUMBERS.map(n=>{const l=latest.get(n);const d=state.packs[n];return `<button type="button" class="packtile" aria-pressed="${sel===n}" data-select-pack="${n}">
+  <div class="packboard">${PACK_IDS.map(n=>{const l=latest.get(n);const d=state.packs[n];return `<button type="button" class="packtile" aria-pressed="${sel===n}" data-select-pack="${n}">
     <span style="display:flex;justify-content:space-between;align-items:flex-start"><span class="n cond">${n}</span>${l?`<span class="pill ${l.result}">${l.result}</span>`:""}</span>
     <span class="d">Serial <b style="color:var(--text)">${d&&d.serialNumber?esc(d.serialNumber):"not recorded"}</b><br>Flow check <b style="color:var(--text)">${d&&d.lastFlowCheckDate?fmtDate(d.lastFlowCheckDate):"not recorded"}</b><br>${l?`Checked ${fmtDate(l.checkDate)} · ${esc(l.memberName)}`:"No check logged"}</span>
-  </button>`}).join("")}</div></section>`;
+  </button>`}).join("")}${Array.from({length:PACK_CAPACITY-PACK_IDS.length},(_,i)=>`<div class="packtile empty" aria-hidden="true"><span class="n cond" style="display:block">—</span><span class="d">Future pack<br>Not assigned yet</span></div>`).join("")}</div></section>`;
 }
 function viewCylinders(){
   const vis=state.cylinders.filter(c=>c.cylinderNumber.toLowerCase().includes(state.cylSearch.trim().toLowerCase()));
@@ -150,7 +150,7 @@ function bind(){
     q("#member-name").oninput=e=>state.memberName=e.target.value;
     q("#check-date").onchange=e=>state.checkDate=e.target.value;
     qa("[data-type]").forEach(b=>b.onclick=()=>{state.equipmentType=b.dataset.type;render()});
-    qa("[data-pack]").forEach(b=>b.onclick=()=>{state.packNumber=Number(b.dataset.pack);const d=state.packs[state.packNumber];state.checkFlowInput=d&&d.lastFlowCheckDate?d.lastFlowCheckDate:"";render()});
+    qa("[data-pack]").forEach(b=>b.onclick=()=>{state.packNumber=b.dataset.pack;const d=state.packs[state.packNumber];state.checkFlowInput=d&&d.lastFlowCheckDate?d.lastFlowCheckDate:"";render()});
     const csel=q("#cylinder-select"); if(csel) csel.onchange=e=>{state.cylinderNumber=e.target.value;const k=state.cylinders.find(c=>c.cylinderNumber.toLowerCase()===e.target.value.toLowerCase());state.hydroInput=k&&k.hydroDate?k.hydroDate:"";render()};
     q("#pressure").oninput=e=>state.pressure=e.target.value;
     const fd=q("#flow-check-date"); if(fd) fd.onchange=e=>state.checkFlowInput=e.target.value;
@@ -166,10 +166,10 @@ function bind(){
     q("#pack-serial").oninput=e=>state.serialInput=e.target.value;
     q("#pack-flow-date").onchange=e=>state.flowInput=e.target.value;
     pf.onsubmit=async e=>{e.preventDefault();try{await api(null,{action:"updatepackdetails",packNumber:state.selectedPack,serialNumber:state.serialInput.trim(),lastFlowCheckDate:state.flowInput||null});state.packSaveMsg=`Saved details for Pack ${state.selectedPack}.`;state.packSaveError=null;await load()}catch(err){state.packSaveError=err.message;render()}};
-    qa("[data-log-pack]").forEach(b=>b.onclick=()=>{state.equipmentType="scba";state.packNumber=Number(b.dataset.logPack);const d=state.packs[state.packNumber];state.checkFlowInput=d&&d.lastFlowCheckDate?d.lastFlowCheckDate:"";state.tab="new";render()});
+    qa("[data-log-pack]").forEach(b=>b.onclick=()=>{state.equipmentType="scba";state.packNumber=b.dataset.logPack;const d=state.packs[state.packNumber];state.checkFlowInput=d&&d.lastFlowCheckDate?d.lastFlowCheckDate:"";state.tab="new";render()});
     qa("[data-close-pack]").forEach(b=>b.onclick=()=>{state.selectedPack=null;render()});
   }
-  qa("[data-select-pack]").forEach(b=>b.onclick=()=>{const n=Number(b.dataset.selectPack);state.selectedPack=n;const d=state.packs[n];state.serialInput=d?d.serialNumber||"":"";state.flowInput=d?d.lastFlowCheckDate||"":"";state.packSaveMsg=null;state.packSaveError=null;render()});
+  qa("[data-select-pack]").forEach(b=>b.onclick=()=>{const n=b.dataset.selectPack;state.selectedPack=n;const d=state.packs[n];state.serialInput=d?d.serialNumber||"":"";state.flowInput=d?d.lastFlowCheckDate||"":"";state.packSaveMsg=null;state.packSaveError=null;render()});
   const cf=q("#cyl-form");
   if(cf){
     q("#cyl-number").oninput=e=>state.cylNumberInput=e.target.value;
@@ -224,7 +224,7 @@ async function submitCheck(e){
   const next={};
   if(!state.memberName.trim())next.memberName="Enter your name.";
   if(!state.checkDate)next.checkDate="Enter the date of the check.";
-  if(state.equipmentType==="scba"&&state.packNumber===null)next.packNumber="Pick a pack number from 0 to 24.";
+  if(state.equipmentType==="scba"&&state.packNumber===null)next.packNumber="Pick a pack.";
   if((state.equipmentType==="scba"||state.equipmentType==="cylinder")&&!state.cylinderNumber.trim())next.cylinderNumber="Choose a cylinder from the dropdown.";
   const pressure=state.pressure.trim()===""?null:Number(state.pressure);
   if((state.equipmentType==="scba"||state.equipmentType==="cylinder")&&pressure===null)next.pressure="Enter the cylinder pressure in psi.";

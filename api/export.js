@@ -173,7 +173,12 @@ module.exports = async (req, res) => {
   try {
     const state = await loadState();
     const checks = [...state.checks].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    const packs = Object.values(state.packDetails).sort((a, b) => a.packNumber - b.packNumber);
+    const PACK_IDS = ["4-1","4-2","4-3","4-4","4-5","5-1","5-2","5-3","5-4","5-5","6-1","6-2","6-3","6-4","6-5"];
+    const packs = Object.values(state.packDetails).sort((a, b) => {
+      const pa = String(a.packNumber).split("-").map(Number);
+      const pb = String(b.packNumber).split("-").map(Number);
+      return pa[0] - pb[0] || pa[1] - pb[1];
+    });
     const cylinders = Object.values(state.cylinders).sort((a, b) =>
       a.cylinderNumber.localeCompare(b.cylinderNumber, undefined, { numeric: true }),
     );
@@ -204,11 +209,11 @@ module.exports = async (req, res) => {
 
     const packRows = [
       ["Pack number", "Serial number", "Last flow-check date", "Last check result", "Last checked by", "Last check date"],
-      ...Array.from({ length: 25 }, (_, n) => {
-        const d = packs.find((p) => p.packNumber === n);
-        const last = latestByPack.get(n);
+      ...PACK_IDS.map((id) => {
+        const d = packs.find((p) => String(p.packNumber) === id);
+        const last = latestByPack.get(id);
         return [
-          n,
+          id,
           d ? d.serialNumber || "" : "",
           d && d.lastFlowCheckDate ? fmtDate(d.lastFlowCheckDate) : "",
           last ? (last.result === "pass" ? "Pass" : "Fail") : "",
@@ -216,6 +221,8 @@ module.exports = async (req, res) => {
           last ? fmtDate(last.checkDate) : "",
         ];
       }),
+      // Room for 10 more packs down the road (15 loaded + 10 empty slots).
+      ...Array.from({ length: 10 }, () => ["Future slot", "", "", "", "", ""]),
     ];
 
     const cylRows = [

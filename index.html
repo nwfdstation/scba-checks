@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SCBA Check — New Windsor Fire Department</title>
-<meta name="description" content="New Windsor Fire Department SCBA and equipment checks. Log a pack or cylinder check, track packs 0–24 and cylinders.">
+<meta name="description" content="New Windsor Fire Department SCBA and equipment checks. Log a pack or cylinder check, track Scott packs 4-1 to 6-5 and cylinders.">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#7c1a12">
 <meta name="mobile-web-app-capable" content="yes">
@@ -84,6 +84,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 @media(min-width:900px){.packboard{grid-template-columns:repeat(5,1fr)}}
 .packtile{text-align:left;border:2px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);padding:.75rem}
 .packtile[aria-pressed=true]{border-color:var(--accent)}
+.packtile.empty{border-style:dashed;opacity:.6;cursor:default}
 .packtile .n{font-size:1.8rem;font-weight:700;line-height:1}
 .packtile .d{font-size:.75rem;color:var(--dim);line-height:1.5;margin-top:.5rem;display:block}
 .pill{font-size:.8rem;font-weight:700;text-transform:uppercase;border-radius:4px;padding:.1rem .4rem}
@@ -119,12 +120,14 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 const ITEMS=[
  {key:"regulatorStatus",label:"Regulator & air flow",hint:"Breathes freely, bypass works"},
  {key:"passDeviceStatus",label:"PASS device / alarm",hint:"Arms, pre-alarm and alarm sound"},
- {key:"strapsStatus",label:"Straps & harness",hint:"Webbings, buckles, backframe"},
+ {key:"strapsStatus",label:"Straps & harness",hint:"Webbings, buckles, backframe, straps, all the way out"},
  {key:"cylinderValveStatus",label:"Cylinder & valve",hint:"Secure, valve opens, no leaks"},
  {key:"gaugesStatus",label:"Gauges / HUD",hint:"Readings agree, low-air warning"},
  {key:"batteriesStatus",label:"Batteries",hint:"Batteries charged and working"},
 ];
-const PACK_NUMBERS=Array.from({length:25},(_,i)=>i);
+const PACK_IDS=["4-1","4-2","4-3","4-4","4-5","5-1","5-2","5-3","5-4","5-5","6-1","6-2","6-3","6-4","6-5"];
+// Room for 10 more packs down the road: 15 loaded + 10 empty slots = 25 total.
+const PACK_CAPACITY=25;
 // Cylinder checks use only these two items; pack checks use the five ITEMS above.
 const CYLINDER_ITEMS=[
  {key:"cylinderValveStatus",label:"Cylinder & valve",hint:"Secure, valve opens, no leaks"},
@@ -163,7 +166,7 @@ async function load(){
 }
 function latestByPack(){const m=new Map();for(const c of state.checks){if(c.packNumber!==null&&c.packNumber!==undefined&&!m.has(c.packNumber))m.set(c.packNumber,c)}return m}
 function render(){
-  const tabs=[["new","New check"],["packs","Packs 0–24"],["cylinders","Cylinders"],["log",state.checks.length?`Log (${state.checks.length})`:"Log"]];
+  const tabs=[["new","New check"],["packs","Packs"],["cylinders","Cylinders"],["log",state.checks.length?`Log (${state.checks.length})`:"Log"]];
   document.getElementById("tabgrid").innerHTML=tabs.map(([k,l])=>`<button role="tab" aria-selected="${state.tab===k}" data-tab="${k}" class="cond">${esc(l)}</button>`).join("");
   document.querySelectorAll("#tabgrid button").forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;state.savedBanner=null;render()});
   const main=document.getElementById("main");

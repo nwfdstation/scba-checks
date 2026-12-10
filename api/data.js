@@ -12,6 +12,14 @@ const fs = require("fs");
 const { loadState } = require("./_store");
 
 const BLOB_PATH = "scba-data.json";
+// Scott packs loaded from Shawn's photo list, Dec 9, 2026. Room for 10 more
+// packs down the road (15 loaded + 10 empty slots = 25 total capacity).
+const PACK_IDS = ["4-1","4-2","4-3","4-4","4-5","5-1","5-2","5-3","5-4","5-5","6-1","6-2","6-3","6-4","6-5"];
+function sortPacks(a, b) {
+  const pa = String(a.packNumber).split("-").map(Number);
+  const pb = String(b.packNumber).split("-").map(Number);
+  return pa[0] - pb[0] || pa[1] - pb[1];
+}
 
 async function saveState(state) {
   const body = JSON.stringify(state);
@@ -49,9 +57,7 @@ module.exports = async (req, res) => {
         );
         return res.status(200).json({
           checks,
-          packs: Object.values(state.packDetails).sort(
-            (a, b) => a.packNumber - b.packNumber,
-          ),
+          packs: Object.values(state.packDetails).sort(sortPacks),
           cylinders: Object.values(state.cylinders).sort((a, b) =>
             a.cylinderNumber.localeCompare(b.cylinderNumber, undefined, {
               numeric: true,
@@ -61,9 +67,7 @@ module.exports = async (req, res) => {
       }
       if (action === "listPackDetails") {
         return res.status(200).json({
-          packs: Object.values(state.packDetails).sort(
-            (a, b) => a.packNumber - b.packNumber,
-          ),
+          packs: Object.values(state.packDetails).sort(sortPacks),
         });
       }
       if (action === "listCylinders") {
@@ -92,8 +96,8 @@ module.exports = async (req, res) => {
         : packItems;
       if (!body.memberName || !String(body.memberName).trim()) return bad(res, 400, "Enter your name.");
       if (!body.checkDate) return bad(res, 400, "Enter the date of the check.");
-      if (body.equipmentType === "scba" && (body.packNumber === null || body.packNumber === undefined))
-        return bad(res, 400, "Pick a pack number from 0 to 24.");
+      if (body.equipmentType === "scba" && !PACK_IDS.includes(String(body.packNumber)))
+        return bad(res, 400, "Pick a pack.");
       if (body.equipmentType !== "scba" && body.equipmentType !== "cylinder" && !String(body.equipmentId || "").trim())
         return bad(res, 400, "Enter what equipment was checked.");
       if ((body.equipmentType === "scba" || body.equipmentType === "cylinder") && !String(body.cylinderNumber || "").trim())
@@ -184,15 +188,38 @@ module.exports = async (req, res) => {
     }
 
     if (action === "updatepackdetails") {
-      const n = Number(body.packNumber);
-      if (!Number.isInteger(n) || n < 0 || n > 24) return bad(res, 400, "Pack number must be 0 to 24.");
-      state.packDetails[String(n)] = {
-        packNumber: n,
+      const id = String(body.packNumber || "").trim();
+      if (!PACK_IDS.includes(id)) return bad(res, 400, "Pick a pack.");
+      state.packDetails[id] = {
+        packNumber: id,
         serialNumber: String(body.serialNumber || "").trim(),
         lastFlowCheckDate: body.lastFlowCheckDate || null,
       };
       await saveState(state);
-      return res.status(200).json({ pack: state.packDetails[String(n)] });
+      return res.status(200).json({ pack: state.packDetails[id] });
+    }
+
+    if (action === "replacepacks") {
+      // Load/replace the whole pack list in one save (avoids the Blob
+      // last-writer-wins race of 15 back-to-back updates). Each entry is
+      // {packNumber, serialNumber, lastFlowCheckDate}. An existing
+      // flow-check date for a matching pack is preserved when the caller
+      // leaves it blank. Old numeric packs (0-24) are dropped.
+      if (!Array.isArray(body.packs)) return bad(res, 400, "Send a packs list.");
+      const next = {};
+      for (const entry of body.packs) {
+        const id = String(entry.packNumber || "").trim();
+        if (!PACK_IDS.includes(id)) return bad(res, 400, `Unknown pack: ${id}.`);
+        const existing = state.packDetails[id] || {};
+        next[id] = {
+          packNumber: id,
+          serialNumber: String(entry.serialNumber || "").trim(),
+          lastFlowCheckDate: entry.lastFlowCheckDate || existing.lastFlowCheckDate || null,
+        };
+      }
+      state.packDetails = next;
+      await saveState(state);
+      return res.status(200).json({ packs: Object.values(state.packDetails).sort(sortPacks) });
     }
 
     if (action === "upsertcylinder") {
