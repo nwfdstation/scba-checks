@@ -12,13 +12,26 @@ const fs = require("fs");
 const { loadState } = require("./_store");
 
 const BLOB_PATH = "scba-data.json";
-// Scott packs loaded from Shawn's photo list, Dec 9, 2026 — 15 packs.
+// Scott packs loaded from Shawn's photo list, Dec 9, 2026 — 15 packs,
+// plus C-1, C-2 and TR-1–TR-5 added Dec 9, 2026 with no serials yet.
 // No placeholder slots yet; more packs will be added when Shawn sends them.
-const PACK_IDS = ["4-1","4-2","4-3","4-4","4-5","5-1","5-2","5-3","5-4","5-5","6-1","6-2","6-3","6-4","6-5"];
+const PACK_IDS = ["4-1","4-2","4-3","4-4","4-5","5-1","5-2","5-3","5-4","5-5","6-1","6-2","6-3","6-4","6-5","C-1","C-2","TR-1","TR-2","TR-3","TR-4","TR-5"];
 function sortPacks(a, b) {
-  const pa = String(a.packNumber).split("-").map(Number);
-  const pb = String(b.packNumber).split("-").map(Number);
-  return pa[0] - pb[0] || pa[1] - pb[1];
+  // Numeric packs (4-1 … 6-5) first in numeric order, then C-1, C-2,
+  // then TR-1 … TR-5. Plain Number() on "C-1"/"TR-1" is NaN, so rank by prefix.
+  const rank = (id) => {
+    const s = String(id);
+    if (/^\d/.test(s)) return [0, ...s.split("-").map(Number)];
+    if (/^C-\d/.test(s)) return [1, Number(s.slice(2)) || 0];
+    if (/^TR-\d/.test(s)) return [2, Number(s.slice(3)) || 0];
+    return [3, 0];
+  };
+  const ra = rank(a.packNumber), rb = rank(b.packNumber);
+  for (let i = 0; i < Math.max(ra.length, rb.length); i++) {
+    const d = (ra[i] || 0) - (rb[i] || 0);
+    if (d) return d;
+  }
+  return String(a.packNumber).localeCompare(String(b.packNumber));
 }
 
 async function saveState(state) {

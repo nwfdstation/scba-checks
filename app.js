@@ -63,7 +63,7 @@ function viewPacks(){
   const failed=PACK_IDS.filter(n=>latest.get(n)?.result==="fail");
   const sel=state.selectedPack;
   const detail=sel!==null?state.packs[sel]:null;
-  return `<section><p class="muted">15 SCBA packs, 4-1 through 6-5, with each pack's serial number, flow check due date, and last logged check. Tap a pack to record or update its serial number and flow check due date.</p>
+  return `<section><p class="muted">22 SCBA packs, 4-1 through 6-5 plus C-1, C-2 and TR-1 through TR-5, with each pack's serial number, flow check due date, and last logged check. Tap a pack to record or update its serial number and flow check due date.</p>
   ${failed.length?`<p class="alert" role="alert">Failed their last check: ${failed.map(n=>"Pack "+n).join(", ")}</p>`:""}
   ${sel!==null?`<form id="pack-form" class="card" style="border:2px solid var(--accent);margin-top:1rem">
     <p class="cond" style="font-size:1.5rem;font-weight:700;text-transform:uppercase;margin:0">Pack ${sel} details</p>
