@@ -240,11 +240,24 @@ async function submitCheck(e){
   const btn=document.getElementById("submit-check"); if(btn){btn.disabled=true;btn.textContent="Logging…"}
   try{
     const isCyl=state.equipmentType==="cylinder";
-    await api(null,{action:"createcheck",memberName:state.memberName.trim(),checkDate:state.checkDate,equipmentType:state.equipmentType,packNumber:state.equipmentType==="scba"?state.packNumber:null,equipmentId:state.equipmentId.trim(),cylinderPressurePsi:pressure,cylinderNumber:state.cylinderNumber.trim(),hydroDate:isCyl?(state.hydroInput||null):null,flowCheckDate:state.equipmentType==="scba"?(state.checkFlowInput||null):null,regulatorStatus:isCyl?"na":state.items.regulatorStatus,passDeviceStatus:isCyl?"na":state.items.passDeviceStatus,strapsStatus:isCyl?"na":state.items.strapsStatus,cylinderValveStatus:state.items.cylinderValveStatus,gaugesStatus:isCyl?"na":state.items.gaugesStatus,batteriesStatus:isCyl?"na":state.items.batteriesStatus,scratchesStatus:isCyl?state.items.scratchesStatus:"na",result:state.result,notes:state.notes.trim()});
+    const saved=await api(null,{action:"createcheck",memberName:state.memberName.trim(),checkDate:state.checkDate,equipmentType:state.equipmentType,packNumber:state.equipmentType==="scba"?state.packNumber:null,equipmentId:state.equipmentId.trim(),cylinderPressurePsi:pressure,cylinderNumber:state.cylinderNumber.trim(),hydroDate:isCyl?(state.hydroInput||null):null,flowCheckDate:state.equipmentType==="scba"?(state.checkFlowInput||null):null,regulatorStatus:isCyl?"na":state.items.regulatorStatus,passDeviceStatus:isCyl?"na":state.items.passDeviceStatus,strapsStatus:isCyl?"na":state.items.strapsStatus,cylinderValveStatus:state.items.cylinderValveStatus,gaugesStatus:isCyl?"na":state.items.gaugesStatus,batteriesStatus:isCyl?"na":state.items.batteriesStatus,scratchesStatus:isCyl?state.items.scratchesStatus:"na",result:state.result,notes:state.notes.trim()});
     const what=state.equipmentType==="scba"?`Pack ${state.packNumber}`:state.equipmentType==="cylinder"?`Cylinder ${state.cylinderNumber.trim()}`:state.equipmentId;
+    // Show the check right away from the server's own reply, instead of
+    // waiting on a re-fetch that the Blob CDN may serve stale. Then
+    // refresh quietly in the background so the log settles to server state.
+    if(saved&&saved.check){
+      const c=saved.check;
+      state.checks=[c,...state.checks.filter(x=>x.id!==c.id)].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+      if(c.equipmentType==="scba"&&c.flowCheckDate&&c.packNumber&&state.packs[c.packNumber]) state.packs[c.packNumber]={...state.packs[c.packNumber],lastFlowCheckDate:c.flowCheckDate};
+      if(c.cylinderNumber&&c.cylinderPressurePsi!==null&&c.cylinderPressurePsi!==undefined){
+        const cyl=state.cylinders.find(x=>x.cylinderNumber.toLowerCase()===String(c.cylinderNumber).toLowerCase());
+        if(cyl){ cyl.pressurePsi=c.cylinderPressurePsi; if(c.hydroDate) cyl.hydroDate=c.hydroDate; }
+      }
+    }
     state.savedBanner=`Logged — ${what} ${state.result==="pass"?"PASSED":"FAILED"} by ${state.memberName.trim()}.`;
     state.errors={};state.packNumber=null;state.equipmentId="";state.pressure="";state.cylinderNumber="";state.hydroInput="";state.checkFlowInput="";ITEMS.forEach(i=>state.items[i.key]=null);CYLINDER_ITEMS.forEach(i=>state.items[i.key]=null);state.result=null;state.notes="";
-    await load();
+    render();
+    setTimeout(()=>load({silent:true}),2500);
   }catch(err){state.saveError=err.message;render()}
 }
 load();

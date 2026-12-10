@@ -155,14 +155,22 @@ async function api(action,body){
   if(!res.ok) throw new Error(data.error||("Request failed ("+res.status+")"));
   return data;
 }
-async function load(){
-  state.loading=true; state.error=null; render();
+async function load(opts){
+  const silent=opts&&opts.silent;
+  if(!silent){ state.loading=true; state.error=null; render(); }
   try{
     const d=await api("list");
-    state.checks=d.checks||[];
+    // Merge, don't blindly overwrite: the Blob CDN can serve a stale
+    // copy for a while after a save, so a check just logged may not be
+    // in the fetched list yet. Keep any local check not in the fetch
+    // (recent ones only) so it still shows right away.
+    const fetched=d.checks||[];
+    const fetchedIds=new Set(fetched.map(c=>c.id));
+    const recentLocal=state.checks.filter(c=>!fetchedIds.has(c.id)&&c.createdAt&&Date.now()-c.createdAt<10*60*1000);
+    state.checks=[...fetched,...recentLocal].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
     state.packs={}; (d.packs||[]).forEach(p=>state.packs[p.packNumber]=p);
     state.cylinders=d.cylinders||[];
-  }catch(e){ state.error=e.message; }
+  }catch(e){ if(!silent) state.error=e.message; }
   state.loading=false; render();
 }
 function latestByPack(){const m=new Map();for(const c of state.checks){if(c.packNumber!==null&&c.packNumber!==undefined&&!m.has(c.packNumber))m.set(c.packNumber,c)}return m}
