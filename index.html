@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SCBA Check — New Windsor Fire Department</title>
-<meta name="description" content="New Windsor Fire Department SCBA and equipment checks. Log a pack or cylinder check, track Scott packs 4-1 to 6-5, C-1, C-2, TR-1–TR-5, and cylinders.">
+<meta name="description" content="New Windsor Fire Department SCBA and equipment checks. Log a pack or cylinder check, track Scott packs 4-1 to 6-5, C-1, C-2, C-3, TR-1–TR-5, and cylinders.">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#7c1a12">
 <meta name="mobile-web-app-capable" content="yes">
@@ -125,9 +125,10 @@ const ITEMS=[
  {key:"gaugesStatus",label:"Gauges / HUD",hint:"Readings agree, low-air warning"},
  {key:"batteriesStatus",label:"Batteries",hint:"Batteries charged and working"},
 ];
-const PACK_IDS=["4-1","4-2","4-3","4-4","4-5","5-1","5-2","5-3","5-4","5-5","6-1","6-2","6-3","6-4","6-5","C-1","C-2","TR-1","TR-2","TR-3","TR-4","TR-5"];
-// 22 packs: 15 Scott packs (4-1 to 6-5) plus C-1, C-2 (no serials yet) and
-// TR-1–TR-5 (no serials yet). More packs will be added when Shawn sends them.
+const PACK_IDS=["4-1","4-2","4-3","4-4","4-5","5-1","5-2","5-3","5-4","5-5","6-1","6-2","6-3","6-4","6-5","C-1","C-2","C-3","TR-1","TR-2","TR-3","TR-4","TR-5"];
+// 23 packs: 15 Scott packs (4-1 to 6-5) plus C-1, C-2 (no serials yet),
+// C-3 (serial 11552134006147), and TR-1–TR-5 (no serials yet).
+// More packs will be added when Shawn sends them.
 // Cylinder checks use only these two items; pack checks use the five ITEMS above.
 const CYLINDER_ITEMS=[
  {key:"cylinderValveStatus",label:"Cylinder & valve",hint:"Secure, valve opens, no leaks"},
