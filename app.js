@@ -4,7 +4,10 @@ function viewNew(){
   const sel=state.packNumber!==null?state.packs[state.packNumber]:null;
   const known=state.cylinders.find(c=>c.cylinderNumber.toLowerCase()===state.cylinderNumber.trim().toLowerCase());
   const cyls=[...state.cylinders].sort((a,b)=>(parseInt(String(a.cylinderNumber).replace(/\D/g,""),10)||0)-(parseInt(String(b.cylinderNumber).replace(/\D/g,""),10)||0));
-  const cylButtons=cyls.map(c=>`<button type="button" aria-label="Cylinder ${esc(c.cylinderNumber)}" aria-pressed="${state.cylinderNumber===c.cylinderNumber}" data-cylinder="${esc(c.cylinderNumber)}">${esc(c.cylinderNumber)} — ${c.serialNumber?esc(c.serialNumber):"no serial"}</button>`).join("");
+  const latestCyl=new Map();for(const c of state.checks){if(c.cylinderNumber){const k=String(c.cylinderNumber).toLowerCase();if(!latestCyl.has(k))latestCyl.set(k,c)}}
+  const cylButtons=cyls.map(c=>{const l=latestCyl.get(String(c.cylinderNumber).toLowerCase());const dot=l&&l.result==="pass"?"pass":"fail";return `<button type="button" aria-label="Cylinder ${esc(c.cylinderNumber)}" aria-pressed="${state.cylinderNumber===c.cylinderNumber}" data-cylinder="${esc(c.cylinderNumber)}">${esc(c.cylinderNumber)} — ${c.serialNumber?esc(c.serialNumber):"no serial"}<span class="dot ${dot}" title="${l?`Last check: ${l.result}`:"Not checked yet"}"></span></button>`}).join("");
+  // Latest check per cylinder (checks are newest first): green dot only if
+  // the most recent check passed, red if it failed or was never checked.
   return `<form id="check-form" novalidate>
   ${state.savedBanner?`<div class="banner" role="status"><p>${esc(state.savedBanner)}</p><button type="button" class="btn btn-ghost" data-goto-log>View log</button></div>`:""}
   <div class="grid2">
@@ -25,14 +28,16 @@ function viewNew(){
     :`
     <p class="muted" style="margin:.75rem 0 0">Choose cylinder — tap one of the ${state.cylinders.length} loaded bottles</p>
     ${state.cylinders.length===0?`<p class="muted">No cylinders loaded yet. Add them in the Cylinders section first.</p>`
-    :`<div class="cylgrid" role="group" aria-label="Cylinder">${cylButtons}</div>`}
+    :`<div class="cylgrid" role="group" aria-label="Cylinder">${cylButtons}</div>
+    <p class="muted" style="font-size:.8rem">Dot shows the bottle's last logged result — green pass, red fail or not checked yet.</p>`}
     ${known?`<p style="background:var(--surface-alt);border-radius:8px;padding:.6rem .75rem;font-size:.9rem"><b>Cylinder ${esc(known.cylinderNumber)}</b> · Serial ${known.serialNumber?esc(known.serialNumber):"not recorded"} · Hydro date ${known.hydroDate?fmtDate(known.hydroDate):"not recorded"} · Last pressure ${known.pressurePsi!==null&&known.pressurePsi!==undefined?Number(known.pressurePsi).toLocaleString()+" psi":"not recorded"}</p>`:""}
     ${err("cylinderNumber")}`}
   </fieldset>
   <fieldset style="border:0;padding:0;margin:1rem 0"><legend class="lab">Cylinder</legend>
     <div class="grid2" style="margin-top:.5rem">
       ${state.equipmentType==="cylinder"?``:`<div class="field" style="grid-column:1 / -1"><span class="lab">Choose cylinder</span>${state.cylinders.length===0?`<p class="muted">No cylinders loaded yet. Add them in the Cylinders section first.</p>`
-      :`<div class="cylgrid" role="group" aria-label="Cylinder">${cylButtons}</div>`}
+      :`<div class="cylgrid" role="group" aria-label="Cylinder">${cylButtons}</div>
+      <p class="muted" style="font-size:.8rem">Dot shows the bottle's last logged result — green pass, red fail or not checked yet.</p>`}
       ${err("cylinderNumber")}
       ${known?`<p class="muted" style="margin:.25rem 0 0">Serial ${known.serialNumber?esc(known.serialNumber):"not recorded"} · Hydro date ${known.hydroDate?fmtDate(known.hydroDate):"not recorded — add it in the Cylinders section"}</p>`:""}</div>`}
       <div class="field"><label for="pressure">Cylinder pressure</label>
@@ -84,7 +89,7 @@ function viewPacks(){
 }
 function viewCylinders(){
   const vis=state.cylinders.filter(c=>c.cylinderNumber.toLowerCase().includes(state.cylSearch.trim().toLowerCase()));
-  return `<section><p class="muted">Every cylinder tracked by its cylinder number and serial number, with its last recorded pressure and hydro date. Logging a pack check updates that cylinder's pressure here.</p>
+  return `<section><p class="muted">Every cylinder tracked by its cylinder number and serial number, with its last recorded pressure and hydro date. Logging a pack check updates that cylinder's pressure here. Dot: green = last check passed, red = failed or not checked yet.</p>
   <form id="cyl-form" class="card" style="margin-top:1rem">
     <p class="cond" style="font-size:1.5rem;font-weight:700;text-transform:uppercase;margin:0">${state.editingCylinder?`Edit Cylinder ${esc(state.editingCylinder)}`:"Add a cylinder"}</p>
     <div class="grid2" style="margin-top:.75rem">
@@ -100,8 +105,8 @@ function viewCylinders(){
   ${state.cylinders.length?`<div class="field" style="margin-top:1rem"><label for="cyl-search">Search cylinders</label><input id="cyl-search" type="search" placeholder="Cylinder number" value="${esc(state.cylSearch)}"></div>`:""}
   ${state.cylinders.length===0?`<p class="muted" style="text-align:center;margin-top:2rem">No cylinders tracked yet. Add one above, or log a pack check and its cylinder will appear here.</p>`
    :vis.length===0?`<p class="muted" style="text-align:center;margin-top:2rem">No cylinder matches that search.</p>`
-   :vis.map(c=>{const last=state.checks.find(x=>x.cylinderNumber.toLowerCase()===c.cylinderNumber.toLowerCase());return `<div class="cylitem">
-     <div style="display:flex;justify-content:space-between;gap:.75rem"><p class="cond" style="font-size:1.5rem;font-weight:700;margin:0">Cylinder ${esc(c.cylinderNumber)}</p><p class="cond" style="font-size:1.5rem;font-weight:700;margin:0">${c.pressurePsi!==null&&c.pressurePsi!==undefined?Number(c.pressurePsi).toLocaleString()+" psi":"— psi"}</p></div>
+   :vis.map(c=>{const last=state.checks.find(x=>x.cylinderNumber.toLowerCase()===c.cylinderNumber.toLowerCase());const dot=last&&last.result==="pass"?"var(--pass)":"var(--fail)";return `<div class="cylitem">
+     <div style="display:flex;justify-content:space-between;gap:.75rem"><p class="cond" style="font-size:1.5rem;font-weight:700;margin:0"><span style="display:inline-block;height:12px;width:12px;border-radius:50%;background:${dot};margin-right:.5rem;vertical-align:middle" title="${last?`Last check: ${last.result}`:"Not checked yet"}"></span>Cylinder ${esc(c.cylinderNumber)}</p><p class="cond" style="font-size:1.5rem;font-weight:700;margin:0">${c.pressurePsi!==null&&c.pressurePsi!==undefined?Number(c.pressurePsi).toLocaleString()+" psi":"— psi"}</p></div>
      <p class="muted" style="margin:.25rem 0 0">Serial <b style="color:var(--text)">${c.serialNumber?esc(c.serialNumber):"not recorded"}</b> · Hydro date <b style="color:var(--text)">${c.hydroDate?fmtDate(c.hydroDate):"not recorded"}</b>${last?` · Last checked ${fmtDate(last.checkDate)} on ${esc(last.equipmentId)} by ${esc(last.memberName)} (${last.result})`:""}</p>
      <div class="rowbtns"><button type="button" class="btn btn-ghost" data-edit-cyl="${esc(c.cylinderNumber)}">Edit</button>
      ${state.confirmDeleteCylinder===c.cylinderNumber?`<button type="button" class="btn" style="background:var(--fail)" data-confirm-del-cyl="${esc(c.cylinderNumber)}">Confirm remove</button><button type="button" class="btn btn-ghost" data-cancel-del-cyl>Keep it</button>`:`<button type="button" class="btn btn-danger" data-del-cyl="${esc(c.cylinderNumber)}">Remove</button>`}</div>
