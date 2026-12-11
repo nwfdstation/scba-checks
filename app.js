@@ -3,6 +3,8 @@ function viewNew(){
   const latest=latestByPack();
   const sel=state.packNumber!==null?state.packs[state.packNumber]:null;
   const known=state.cylinders.find(c=>c.cylinderNumber.toLowerCase()===state.cylinderNumber.trim().toLowerCase());
+  const cyls=[...state.cylinders].sort((a,b)=>(parseInt(String(a.cylinderNumber).replace(/\D/g,""),10)||0)-(parseInt(String(b.cylinderNumber).replace(/\D/g,""),10)||0));
+  const cylButtons=cyls.map(c=>`<button type="button" aria-label="Cylinder ${esc(c.cylinderNumber)}" aria-pressed="${state.cylinderNumber===c.cylinderNumber}" data-cylinder="${esc(c.cylinderNumber)}">${esc(c.cylinderNumber)} — ${c.serialNumber?esc(c.serialNumber):"no serial"}</button>`).join("");
   return `<form id="check-form" novalidate>
   ${state.savedBanner?`<div class="banner" role="status"><p>${esc(state.savedBanner)}</p><button type="button" class="btn btn-ghost" data-goto-log>View log</button></div>`:""}
   <div class="grid2">
@@ -11,7 +13,7 @@ function viewNew(){
   </div>
   <fieldset style="border:0;padding:0;margin:1rem 0"><legend class="lab">What are you checking?</legend>
     <div class="seg">
-      <button type="button" aria-pressed="${state.equipmentType==="scba"}" data-type="scba">SCBA pack</button>
+      <button type="button" aria-pressed="${state.equipmentType==="scba"}" data-type="scba">SCBA</button>
       <button type="button" aria-pressed="${state.equipmentType==="cylinder"}" data-type="cylinder">Cylinders</button>
     </div>
     ${state.equipmentType==="scba"?`
@@ -21,16 +23,16 @@ function viewNew(){
     ${state.packNumber!==null?`<p style="background:var(--surface-alt);border-radius:8px;padding:.6rem .75rem;font-size:.9rem"><b>Pack ${state.packNumber}</b> · Serial ${sel&&sel.serialNumber?esc(sel.serialNumber):"not recorded"} · Flow check due ${sel&&sel.lastFlowCheckDate?fmtDate(sel.lastFlowCheckDate):"not recorded"}</p>`:""}
     ${err("packNumber")}`
     :`
-    <p class="muted" style="margin:.75rem 0 0">Cylinder — choose one of the ${state.cylinders.length} loaded bottles</p>
+    <p class="muted" style="margin:.75rem 0 0">Choose cylinder — tap one of the ${state.cylinders.length} loaded bottles</p>
     ${state.cylinders.length===0?`<p class="muted">No cylinders loaded yet. Add them in the Cylinders section first.</p>`
-    :`<div class="field" style="margin-bottom:0"><label for="cylinder-select">Cylinder</label><select id="cylinder-select"><option value="">Choose a cylinder…</option>${[...state.cylinders].sort((a,b)=>(parseInt(String(a.cylinderNumber).replace(/\D/g,""),10)||0)-(parseInt(String(b.cylinderNumber).replace(/\D/g,""),10)||0)).map(c=>`<option value="${esc(c.cylinderNumber)}" ${state.cylinderNumber===c.cylinderNumber?"selected":""}>${esc(c.cylinderNumber)} — ${c.serialNumber?esc(c.serialNumber):"no serial"}</option>`).join("")}</select></div>`}
+    :`<div class="cylgrid" role="group" aria-label="Cylinder">${cylButtons}</div>`}
     ${known?`<p style="background:var(--surface-alt);border-radius:8px;padding:.6rem .75rem;font-size:.9rem"><b>Cylinder ${esc(known.cylinderNumber)}</b> · Serial ${known.serialNumber?esc(known.serialNumber):"not recorded"} · Hydro date ${known.hydroDate?fmtDate(known.hydroDate):"not recorded"} · Last pressure ${known.pressurePsi!==null&&known.pressurePsi!==undefined?Number(known.pressurePsi).toLocaleString()+" psi":"not recorded"}</p>`:""}
     ${err("cylinderNumber")}`}
   </fieldset>
   <fieldset style="border:0;padding:0;margin:1rem 0"><legend class="lab">Cylinder</legend>
     <div class="grid2" style="margin-top:.5rem">
-      ${state.equipmentType==="cylinder"?``:`<div class="field"><label for="cylinder-select">Cylinder number</label>${state.cylinders.length===0?`<p class="muted">No cylinders loaded yet. Add them in the Cylinders section first.</p>`
-      :`<select id="cylinder-select"><option value="">Choose a cylinder…</option>${[...state.cylinders].sort((a,b)=>(parseInt(String(a.cylinderNumber).replace(/\D/g,""),10)||0)-(parseInt(String(b.cylinderNumber).replace(/\D/g,""),10)||0)).map(c=>`<option value="${esc(c.cylinderNumber)}" ${state.cylinderNumber===c.cylinderNumber?"selected":""}>${esc(c.cylinderNumber)} — ${c.serialNumber?esc(c.serialNumber):"no serial"}</option>`).join("")}</select>`}
+      ${state.equipmentType==="cylinder"?``:`<div class="field" style="grid-column:1 / -1"><span class="lab">Choose cylinder</span>${state.cylinders.length===0?`<p class="muted">No cylinders loaded yet. Add them in the Cylinders section first.</p>`
+      :`<div class="cylgrid" role="group" aria-label="Cylinder">${cylButtons}</div>`}
       ${err("cylinderNumber")}
       ${known?`<p class="muted" style="margin:.25rem 0 0">Serial ${known.serialNumber?esc(known.serialNumber):"not recorded"} · Hydro date ${known.hydroDate?fmtDate(known.hydroDate):"not recorded — add it in the Cylinders section"}</p>`:""}</div>`}
       <div class="field"><label for="pressure">Cylinder pressure</label>
@@ -151,7 +153,7 @@ function bind(){
     q("#check-date").onchange=e=>state.checkDate=e.target.value;
     qa("[data-type]").forEach(b=>b.onclick=()=>{state.equipmentType=b.dataset.type;render()});
     qa("[data-pack]").forEach(b=>b.onclick=()=>{state.packNumber=b.dataset.pack;const d=state.packs[state.packNumber];state.checkFlowInput=d&&d.lastFlowCheckDate?d.lastFlowCheckDate:"";render()});
-    const csel=q("#cylinder-select"); if(csel) csel.onchange=e=>{state.cylinderNumber=e.target.value;const k=state.cylinders.find(c=>c.cylinderNumber.toLowerCase()===e.target.value.toLowerCase());state.hydroInput=k&&k.hydroDate?k.hydroDate:"";render()};
+    qa("[data-cylinder]").forEach(b=>b.onclick=()=>{state.cylinderNumber=b.dataset.cylinder;const k=state.cylinders.find(c=>c.cylinderNumber.toLowerCase()===b.dataset.cylinder.toLowerCase());state.hydroInput=k&&k.hydroDate?k.hydroDate:"";render()});
     q("#pressure").oninput=e=>state.pressure=e.target.value;
     const fd=q("#flow-check-date"); if(fd) fd.onchange=e=>state.checkFlowInput=e.target.value;
     const hd=q("#hydro-date"); if(hd) hd.onchange=e=>state.hydroInput=e.target.value;
@@ -225,7 +227,7 @@ async function submitCheck(e){
   if(!state.memberName.trim())next.memberName="Enter your name.";
   if(!state.checkDate)next.checkDate="Enter the date of the check.";
   if(state.equipmentType==="scba"&&state.packNumber===null)next.packNumber="Pick a pack.";
-  if((state.equipmentType==="scba"||state.equipmentType==="cylinder")&&!state.cylinderNumber.trim())next.cylinderNumber="Choose a cylinder from the dropdown.";
+  if((state.equipmentType==="scba"||state.equipmentType==="cylinder")&&!state.cylinderNumber.trim())next.cylinderNumber="Choose a cylinder.";
   const pressure=state.pressure.trim()===""?null:Number(state.pressure);
   if((state.equipmentType==="scba"||state.equipmentType==="cylinder")&&pressure===null)next.pressure="Enter the cylinder pressure in psi.";
   if(pressure!==null&&(!Number.isInteger(pressure)||pressure<0||pressure>10000))next.pressure="Enter the pressure as a whole number of psi.";
