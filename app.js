@@ -21,8 +21,8 @@ function viewNew(){
     </div>
     ${state.equipmentType==="scba"?`
     <p class="muted" style="margin:.75rem 0 0">Pack — tap one</p>
-    <div class="packgrid" role="group" aria-label="Pack number">${PACK_IDS.map(n=>{const l=latest.get(n);return `<button type="button" aria-label="Pack ${n}" aria-pressed="${state.packNumber===n}" data-pack="${n}">${n}${l?`<span class="dot ${l.result}"></span>`:""}</button>`}).join("")}</div>
-    <p class="muted" style="font-size:.8rem">Dot shows the pack's last logged result — green pass, red fail.</p>
+    <div class="packgrid" role="group" aria-label="Pack number">${PACK_IDS.map(n=>{const l=latest.get(n);return `<button type="button" aria-label="Pack ${n}" aria-pressed="${state.packNumber===n}" data-pack="${n}">${n}<span class="dot ${l&&l.result==="pass"?"pass":"fail"}" title="${l?`Last check: ${l.result}`:"Not checked yet"}"></span></button>`}).join("")}</div>
+    <p class="muted" style="font-size:.8rem">Dot shows the pack's last logged result — green pass, red fail or not checked yet.</p>
     ${state.packNumber!==null?`<p style="background:var(--surface-alt);border-radius:8px;padding:.6rem .75rem;font-size:.9rem"><b>Pack ${state.packNumber}</b> · Serial ${sel&&sel.serialNumber?esc(sel.serialNumber):"not recorded"} · Flow check due ${sel&&sel.lastFlowCheckDate?fmtDate(sel.lastFlowCheckDate):"not recorded"}</p>`:""}
     ${err("packNumber")}`
     :`
@@ -70,7 +70,7 @@ function viewPacks(){
   const failed=PACK_IDS.filter(n=>latest.get(n)?.result==="fail");
   const sel=state.selectedPack;
   const detail=sel!==null?state.packs[sel]:null;
-  return `<section><p class="muted">23 SCBA packs, 4-1 through 6-5 plus C-1, C-2, C-3 and TR-1 through TR-5, with each pack's serial number, flow check due date, and last logged check. Tap a pack to record or update its serial number and flow check due date.</p>
+  return `<section><p class="muted">23 SCBA packs, 4-1 through 6-5 plus C-1, C-2, C-3 and TR-1 through TR-5, with each pack's serial number, flow check due date, and last logged check. Tap a pack to record or update its serial number and flow check due date. Dot: green = last check passed, red = failed or not checked yet.</p>
   ${failed.length?`<p class="alert" role="alert">Failed their last check: ${failed.map(n=>"Pack "+n).join(", ")}</p>`:""}
   ${sel!==null?`<form id="pack-form" class="card" style="border:2px solid var(--accent);margin-top:1rem">
     <p class="cond" style="font-size:1.5rem;font-weight:700;text-transform:uppercase;margin:0">Pack ${sel} details</p>
@@ -83,7 +83,7 @@ function viewPacks(){
     <div class="rowbtns"><button type="submit" class="btn cond">Save pack details</button><button type="button" class="btn btn-ghost cond" data-log-pack="${sel}">Log a check for Pack ${sel}</button><button type="button" class="btn btn-ghost" data-close-pack>Close</button></div>
   </form>`:""}
   <div class="packboard">${PACK_IDS.map(n=>{const l=latest.get(n);const d=state.packs[n];return `<button type="button" class="packtile" aria-pressed="${sel===n}" data-select-pack="${n}">
-    <span style="display:flex;justify-content:space-between;align-items:flex-start"><span class="n cond">${n}</span>${l?`<span class="pill ${l.result}">${l.result}</span>`:""}</span>
+    <span style="display:flex;justify-content:space-between;align-items:flex-start"><span class="n cond"><span style="display:inline-block;height:12px;width:12px;border-radius:50%;background:${l&&l.result==="pass"?"var(--pass)":"var(--fail)"};margin-right:.4rem;vertical-align:middle" title="${l?`Last check: ${l.result}`:"Not checked yet"}"></span>${n}</span>${l?`<span class="pill ${l.result}">${l.result}</span>`:""}</span>
     <span class="d">Serial <b style="color:var(--text)">${d&&d.serialNumber?esc(d.serialNumber):"not recorded"}</b><br>Flow check due <b style="color:var(--text)">${d&&d.lastFlowCheckDate?fmtDate(d.lastFlowCheckDate):"not recorded"}</b><br>${l?`Checked ${fmtDate(l.checkDate)} · ${esc(l.memberName)}`:"No check logged"}</span>
   </button>`}).join("")}</div></section>`;
 }
